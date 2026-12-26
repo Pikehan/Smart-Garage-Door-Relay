@@ -7,6 +7,8 @@
 <meta name="apple-mobile-web-app-title" content="Garage Door">
 <title>ESP32 Garage Door</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2312151c' stroke='%232e3646' stroke-width='2'/%3E%3Cpath d='M10 26L32 10l22 16v28H10V26z' fill='%231f2531' stroke='%23eef2f6' stroke-width='2.5' stroke-linejoin='round'/%3E%3Crect x='17' y='28' width='30' height='26' rx='1' fill='%23ebe7de'/%3E%3Cpath d='M17 34.5h30M17 41h30M17 47.5h30' stroke='%23a69e90' stroke-width='1.5'/%3E%3Cpath d='M28 50.8q4 1.6 8 0' stroke='%231c1e22' stroke-width='2.2' stroke-linecap='round' fill='none'/%3E%3Crect x='17' y='52.5' width='30' height='2' fill='%231c1e22'/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <style>
 :root{
   --bg:#0b0d11;--surface:#12151c;--surface-2:#181c25;--surface-3:#1f2531;--recess:#080a0d;
@@ -33,25 +35,27 @@ button,input,select,a{font:inherit;color:inherit}
 .brand-text{min-width:0;overflow:hidden}
 .brand-icon{width:32px;height:32px;border-radius:var(--r-md);background:var(--surface-2);border:1px solid var(--line-strong);display:grid;place-items:center;color:var(--text);flex-shrink:0}
 .brand-title-row{display:flex;align-items:center;gap:6px;min-width:0}
-.brand h1{font-size:15px;font-weight:600;letter-spacing:-0.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.version-pill{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:11px;color:var(--text-2);background:var(--surface-2);border:1px solid var(--line);padding:1px 6px;border-radius:4px;flex-shrink:0}
+.brand h1{font-size:15px;font-weight:600;letter-spacing:-0.01em;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.version-pill{display:inline-block;font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:11px;line-height:1;color:var(--text-2);background:var(--surface-2);border:1px solid var(--line);padding:4px 6px;border-radius:4px;flex-shrink:0;text-box:trim-both cap alphabetic}
 @media(max-width:429px){.version-pill{display:none}}
 .brand-meta{display:none;align-items:center;gap:8px;font-size:12px;color:var(--text-3);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .copyable{cursor:pointer;color:var(--text-2)}
 .copyable:hover{color:var(--text)}
 .topbar-right{display:flex;align-items:center;gap:6px;flex-shrink:0}
-.pill{display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:999px;font-size:11.5px;font-weight:600;border:1px solid var(--line);background:var(--surface-2);white-space:nowrap}
+.pill{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:28px;padding:0 9px;border-radius:999px;font-size:11.5px;font-weight:600;line-height:1;border:1px solid var(--line);background:var(--surface-2);white-space:nowrap}
 .pill .dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex-shrink:0}
 .pill.online{color:var(--ok)}
 .pill.offline{color:var(--err);border-color:var(--err-line);background:var(--err-bg)}
-.rssi-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:var(--r-sm);font-size:11.5px;font-family:var(--mono);font-variant-numeric:tabular-nums;border:1px solid var(--line);background:var(--surface-2);color:var(--text-2);cursor:pointer;white-space:nowrap;transition:opacity 140ms ease}
+.rssi-pill{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:28px;padding:0 9px;border-radius:var(--r-sm);font-size:11.5px;font-family:var(--mono);font-variant-numeric:tabular-nums;line-height:1;border:1px solid var(--line);background:var(--surface-2);color:var(--text-2);cursor:pointer;white-space:nowrap;transition:opacity 140ms ease}
+.rssi-pill svg{display:block;flex-shrink:0}
+.rssi-pill>span{display:block;line-height:1;text-box:trim-both cap alphabetic}
 .rssi-pill.stale{opacity:0.55}
 .rssi-pill.good{color:var(--ok);background:var(--ok-bg);border-color:var(--ok-line)}
 .rssi-pill.fair{color:var(--warn);background:var(--warn-bg);border-color:var(--warn-line)}
 .rssi-pill.poor{color:var(--err);background:var(--err-bg);border-color:var(--err-line)}
 .rssi-qual{display:none}
 @media(min-width:540px){.rssi-qual{display:inline}}
-@media(max-width:419px){.brand h1{font-size:14px}.brand-icon{width:30px;height:30px}.version-pill{font-size:10px;padding:1px 5px}.rssi-pill,.pill{font-size:11px;padding:4px 7px}}
+@media(max-width:419px){.brand h1{font-size:14px}.brand-icon{width:30px;height:30px}.version-pill{font-size:10px;padding:1px 5px}.rssi-pill,.pill{height:26px;font-size:11px;padding:0 7px}}
 
 /* Buttons */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border-radius:var(--r-sm);border:1px solid var(--line-strong);background:var(--surface-2);color:var(--text);font-size:12.5px;font-weight:500;cursor:pointer;text-decoration:none;white-space:nowrap;transition:background-color 140ms ease,border-color 140ms ease}
@@ -68,6 +72,7 @@ button,input,select,a{font:inherit;color:inherit}
 .mob-only{display:inline-flex}
 .header-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
 
+.pill>span:not(.dot),.btn,.ctrl-btn>span,.pos-chip,.inline-link,.tab-btn,.safety-pill .label,.safety-pill .val{text-box:trim-both cap alphabetic}
 /* Mobile Segmented Tabs */
 .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--surface);border-radius:10px;padding:4px;margin:12px 14px 0}
 .tab-btn{padding:8px 6px;border:none;border-radius:7px;background:transparent;color:var(--text-2);font-size:13px;font-weight:600;cursor:pointer;transition:background-color 140ms ease,color 140ms ease}
@@ -84,6 +89,7 @@ button,input,select,a{font:inherit;color:inherit}
 
 @media(min-width:960px){
   .topbar{height:60px;padding:0 24px;gap:12px}
+  .rssi-pill{height:32px;padding:0 11px;font-size:12px}
   .brand-meta{display:flex}
   .desk-only{display:inline-flex}
   .mob-only{display:none}
@@ -106,8 +112,13 @@ button,input,select,a{font:inherit;color:inherit}
 .card-sub{font-size:12px;color:var(--text-3);margin-top:1px}
 .card-header>.card-sub{margin-top:0}
 .card-body{padding:16px;flex:1}
-.card-footer{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding:10px 16px;background:rgba(0,0,0,0.22);border-top:1px solid var(--line);font-size:11.5px;color:var(--text-3)}
-.card-footer strong{font-family:var(--mono);font-variant-numeric:tabular-nums;font-weight:500;color:var(--text-2);margin-left:4px}
+.card-footer{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:10px 16px;background:rgba(0,0,0,0.22);border-top:1px solid var(--line);font-size:11.5px;color:var(--text-3)}
+.card-footer>span{display:inline-flex;align-items:baseline;line-height:1.45;white-space:nowrap}
+.card-footer strong{font-family:var(--mono);font-variant-numeric:tabular-nums;font-weight:500;color:var(--text-2);margin-left:5px}
+.card-footer-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px}
+.card-footer-stack{display:grid;grid-template-columns:1fr;gap:6px}
+.card-footer-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 12px}
+@media(max-width:440px){.card-footer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* Door Visual Deck (4x4 warm cream raised-panel sectional door) */
 .door-stage{display:grid;grid-template-columns:170px minmax(0,1fr);gap:14px;align-items:center;margin-bottom:14px}
@@ -124,8 +135,8 @@ button,input,select,a{font:inherit;color:inherit}
 .door-svg{display:block;width:100%;height:100%}
 .door-state-info{display:flex;flex-direction:column;gap:8px;min-width:0}
 .door-state-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
-.state-badge{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:var(--r-sm);font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:11.5px;font-weight:600;letter-spacing:0.03em;white-space:nowrap;border:1px solid var(--line-strong);background:var(--surface-2);color:var(--text-2)}
-.pos-chip{display:inline-flex;align-items:center;padding:5px 8px;border-radius:var(--r-sm);font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:11.5px;font-weight:600;letter-spacing:0.02em;white-space:nowrap;background:var(--surface-2);color:var(--text)}
+.state-badge{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:var(--r-sm);font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:11.5px;font-weight:600;letter-spacing:0.03em;line-height:1;white-space:nowrap;border:1px solid var(--line-strong);background:var(--surface-2);color:var(--text-2)}
+.pos-chip{display:inline-flex;align-items:center;height:28px;padding:0 9px;border-radius:var(--r-sm);font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:11.5px;font-weight:600;letter-spacing:0.02em;line-height:1;white-space:nowrap;border:1px solid var(--line);background:var(--surface-2);color:var(--text)}
 .state-badge::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex-shrink:0}
 .state-CLOSED{border-color:var(--ok-line);background:var(--ok-bg);color:var(--ok)}
 .state-OPEN{border-color:var(--warn-line);background:var(--warn-bg);color:var(--warn)}
@@ -171,7 +182,7 @@ button,input,select,a{font:inherit;color:inherit}
 .lockout-bar{width:100%;height:3px;background:var(--surface-3);border-radius:999px;overflow:hidden;margin-top:12px}
 .lockout-progress{height:100%;background:var(--blue);width:0%;transition:width 100ms linear}
 
-.inline-link{background:none;border:none;color:#60a5fa;font-family:var(--mono);font-size:11px;cursor:pointer;padding:0;white-space:nowrap;flex-shrink:0}
+.inline-link{display:inline-flex;align-items:center;background:none;border:none;color:#60a5fa;font-family:var(--mono);font-size:10.5px;line-height:1;cursor:pointer;padding:0;white-space:nowrap;flex-shrink:0}
 .inline-link:hover{text-decoration:underline}
 
 /* Safety Interlocks & Metric Grids */
@@ -193,7 +204,7 @@ button,input,select,a{font:inherit;color:inherit}
 .metric-cell.clickable{cursor:pointer;text-align:left;border:none;font:inherit;color:inherit;transition:background-color 140ms ease}
 .metric-cell.clickable:hover{background:var(--surface-3)}
 .metric-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.metric-label{font-size:10.5px;font-weight:500;text-transform:uppercase;letter-spacing:0.04em;color:var(--text-3)}
+.metric-label{font-size:10.5px;font-weight:500;text-transform:uppercase;letter-spacing:0.04em;line-height:1;color:var(--text-3)}
 .metric-val{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:13px;font-weight:500;color:var(--text);overflow-wrap:anywhere}
 .text-ok{color:var(--ok)}.text-warn{color:var(--warn)}.text-err{color:var(--err)}.text-muted{color:var(--text-2)}
 
@@ -217,7 +228,9 @@ button,input,select,a{font:inherit;color:inherit}
 .sys-tile-desc{font-size:12px;color:var(--text-3)}
 
 /* REST Console */
-.console-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;flex:1 1 auto}
+.console-header{flex-direction:column;align-items:stretch;gap:10px}
+.console-bar{display:flex;flex-wrap:wrap;align-items:center;gap:5px;width:100%}
+.console-bar .btn-sm{padding:0 8px;font-size:11.5px}
 .console-clear{margin-left:auto}
 .console-out{background:var(--recess);border-top:1px solid var(--line);padding:11px 16px;height:150px;overflow-y:auto;font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:12px;line-height:1.55;color:var(--text-2)}
 .log-line{display:flex;gap:10px;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -318,7 +331,7 @@ button,input,select,a{font:inherit;color:inherit}
         <span class="version-pill" id="appVersionBadge">v1.0.19</span>
       </div>
       <div class="brand-meta">
-        <span class="pill online" id="connPillDesk" style="border:none;background:none;padding:0"><span class="dot"></span><span id="connTextDesk">Online</span></span>
+        <span class="pill online" id="connPillDesk" style="height:auto;border:none;background:none;padding:0"><span class="dot"></span><span id="connTextDesk">Online</span></span>
         <span>&middot;</span>
         <span class="mono copyable" id="hostIpDisplay" title="Click to copy IP" onclick="copyText(this.textContent)">192.168.1.33</span>
         <span id="hostSep">&middot;</span>
@@ -328,7 +341,7 @@ button,input,select,a{font:inherit;color:inherit}
   </div>
   <div class="topbar-right">
     <button type="button" class="rssi-pill" id="headerWifiPill" onclick="switchTab('diag')" title="Wi-Fi signal strength">
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+      <svg width="14" height="14" viewBox="2 8 20 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/>
       </svg>
       <span id="headerWifiText">-- dBm</span>
@@ -443,7 +456,7 @@ button,input,select,a{font:inherit;color:inherit}
         </div>
         <div class="lockout-bar" aria-hidden="true"><div id="lockoutProgress" class="lockout-progress"></div></div>
       </div>
-      <div class="card-footer">
+      <div class="card-footer card-footer-2">
         <span>Relay<strong>GPIO 27</strong></span>
         <span>Open<strong>GPIO 25</strong></span>
         <span>Closed<strong>GPIO 26</strong></span>
@@ -546,7 +559,7 @@ button,input,select,a{font:inherit;color:inherit}
                 </div>
               </div>
             </div>
-            <div class="card-footer">
+            <div class="card-footer card-footer-stack">
               <span>BSSID<strong id="wifiBssidVal">--</strong></span>
               <span>IP Mode<strong id="wifiIpModeVal">--</strong></span>
             </div>
@@ -596,7 +609,7 @@ button,input,select,a{font:inherit;color:inherit}
                 </div>
               </div>
             </div>
-            <div class="card-footer">
+            <div class="card-footer card-footer-grid">
               <span>Boot<strong id="logBootCountVal">--</strong></span>
               <span>Reset<strong id="logResetReasonVal">--</strong></span>
               <span>Min Heap<strong id="logMinHeapVal">--</strong></span>
@@ -633,7 +646,7 @@ button,input,select,a{font:inherit;color:inherit}
         </section>
 
         <section class="card">
-          <div class="card-header">
+          <div class="card-header console-header">
             <span class="card-title">API Console</span>
             <div class="console-bar">
               <button type="button" class="btn btn-sm mono" onclick="sendCmd('/state','GET')">GET /state</button>
@@ -1128,7 +1141,7 @@ function updateUI(data, fromCache = false) {
     hText.appendChild(document.createTextNode(`${rssi} dBm`));
     const qSpan = document.createElement('span');
     qSpan.className = 'rssi-qual';
-    qSpan.textContent = ` · ${qual}`;
+    qSpan.textContent = `\u00a0·\u00a0${qual}`;
     hText.appendChild(qSpan);
     hPill.className = 'rssi-pill ' + cls;
     rssiEl.textContent = `${rssi} dBm (${qual})`;
@@ -1137,9 +1150,9 @@ function updateUI(data, fromCache = false) {
 
   const linkSec = Number(data.wifi_connected_seconds) || 0;
   const ch = Number(data.wifi_channel) || 0;
-  const slot = data.wifi_net_slot === 'backup' ? 'Backup' : 'Primary';
+  const slot = data.wifi_net_slot === 'backup' ? 'Bak' : 'Pri';
   const linkEl = document.getElementById('wifiLinkVal');
-  linkEl.textContent = `${formatUptime(linkSec)} (Ch ${ch || '?'} / ${slot})`;
+  linkEl.textContent = `${formatUptime(linkSec)} · Ch ${ch || '?'} (${slot})`;
   linkEl.className = 'metric-val ' + (linkSec > 0 ? 'text-ok' : 'text-muted');
 
   const drops = Number(data.wifi_disconnects) || 0;

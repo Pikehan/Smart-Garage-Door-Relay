@@ -68,6 +68,14 @@ Requirements: PlatformIO Core (`pio`) and Node.js.
 
 The dashboard at `/` provides live status via Server-Sent Events (`/events`), open/close/toggle controls, Wi-Fi link diagnostics, calibration reset, reboot, and a viewer for stored error, warning, trace, and pre-fault sensor logs.
 
+![Desktop Dashboard](assets/dashboard-desktop.png)
+
+<details>
+<summary>Mobile Dashboard View</summary>
+<br>
+<img src="assets/dashboard-mobile.png" alt="Mobile Dashboard" width="280">
+</details>
+
 | Endpoint | Method | Description |
 | :--- | :---: | :--- |
 | `/` (and `/index.html`) | `GET` | GZIP web dashboard (`ETag` / `304 Not Modified`). |

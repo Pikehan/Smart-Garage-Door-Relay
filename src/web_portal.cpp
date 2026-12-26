@@ -1084,6 +1084,7 @@ static void handleSseKeepAlive() {
 }
 
 #include "root_page_gz.h"
+#include "apple_touch_icon.h"
 
 void handleRoot(AsyncWebServerRequest* request) {
   if (apModeActive && !wifiConnected && activeSsidPrimary.length() == 0 && activeSsidBackup.length() == 0) {
@@ -1911,15 +1912,14 @@ void initWebPortal() {
   events.onConnect(onEventSourceConnect);
   server.addHandler(&events);
 
-  server.on("/favicon.ico", HTTP_GET, [](AsyncWebServerRequest* request) {
-    request->send(204, "text/plain", "");
-  });
-  server.on("/apple-touch-icon.png", HTTP_GET, [](AsyncWebServerRequest* request) {
-    request->send(204, "text/plain", "");
-  });
-  server.on("/apple-touch-icon-precomposed.png", HTTP_GET, [](AsyncWebServerRequest* request) {
-    request->send(204, "text/plain", "");
-  });
+  auto sendAppIcon = [](AsyncWebServerRequest* request) {
+    AsyncWebServerResponse* response = request->beginResponse(200, "image/png", APPLE_TOUCH_ICON_PNG, APPLE_TOUCH_ICON_PNG_LEN);
+    response->addHeader("Cache-Control", "public, max-age=604800");
+    request->send(response);
+  };
+  server.on("/favicon.ico", HTTP_GET, sendAppIcon);
+  server.on("/apple-touch-icon.png", HTTP_GET, sendAppIcon);
+  server.on("/apple-touch-icon-precomposed.png", HTTP_GET, sendAppIcon);
 
   server.on("/", HTTP_GET, handleRoot);
   server.on("/index.html", HTTP_GET, handleRoot);
