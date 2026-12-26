@@ -1,0 +1,33 @@
+# PlatformIO & IDE
+.pio/
+.vscode/
+.clangd/
+.clangd
+compile_commands.json
+
+# Secrets
+include/secrets.h
+.env
+.env.*
+*.key
+*.pem
+
+# Build outputs
+bin/
+archive/
+*.bin
+*.elf
+*.hex
+*.map
+*.o
+
+# Node
+node_modules/
+coverage/
+
+# OS & editor
+.DS_Store
+Thumbs.db
+*.log
+*.swp
+*~

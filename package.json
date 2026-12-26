@@ -1,0 +1,20 @@
+{
+  "name": "garage-door-controller",
+  "version": "1.0.19",
+  "description": "ESP32 Local Offline Garage Door Controller Firmware & Test Suite",
+  "scripts": {
+    "test": "node test/test_logic.js && node test/test_ota.js && node test/test_logger.js",
+    "build:dashboard": "node tools/dashboard/build_dashboard.js",
+    "build": "npm run build:dashboard && pio run -e esp32dev",
+    "flash": "npm run build:dashboard && pio run -e esp32dev -t upload",
+    "flash:monitor": "npm run build:dashboard && pio run -e esp32dev -t upload && pio device monitor -b 115200"
+  },
+  "keywords": [
+    "esp32",
+    "garage-door",
+    "platformio",
+    "iot",
+    "home-automation"
+  ],
+  "license": "ISC"
+}

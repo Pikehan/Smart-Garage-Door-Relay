@@ -1,0 +1,1721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0d11">
+<meta name="apple-mobile-web-app-title" content="Garage Door">
+<title>ESP32 Garage Door</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2312151c' stroke='%232e3646' stroke-width='2'/%3E%3Cpath d='M10 26L32 10l22 16v28H10V26z' fill='%231f2531' stroke='%23eef2f6' stroke-width='2.5' stroke-linejoin='round'/%3E%3Crect x='17' y='28' width='30' height='26' rx='1' fill='%23ebe7de'/%3E%3Cpath d='M17 34.5h30M17 41h30M17 47.5h30' stroke='%23a69e90' stroke-width='1.5'/%3E%3Cpath d='M28 50.8q4 1.6 8 0' stroke='%231c1e22' stroke-width='2.2' stroke-linecap='round' fill='none'/%3E%3Crect x='17' y='52.5' width='30' height='2' fill='%231c1e22'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#0b0d11;--surface:#12151c;--surface-2:#181c25;--surface-3:#1f2531;--recess:#080a0d;
+  --line:rgba(255,255,255,0.08);--line-strong:rgba(255,255,255,0.14);
+  --text:#eef2f6;--text-2:#9ba3b0;--text-3:#687282;
+  --ok:#22c55e;--ok-bg:rgba(34,197,94,0.12);--ok-hover:rgba(34,197,94,0.20);--ok-line:rgba(34,197,94,0.32);--ok-text:#bbf7d0;
+  --warn:#f59e0b;--warn-bg:rgba(245,158,11,0.12);--warn-hover:rgba(245,158,11,0.20);--warn-line:rgba(245,158,11,0.34);--warn-text:#fde68a;
+  --blue:#3b82f6;--blue-bg:rgba(59,130,246,0.14);--blue-hover:rgba(59,130,246,0.24);--blue-line:rgba(59,130,246,0.36);--blue-text:#bfdbfe;
+  --err:#ef4444;--err-bg:rgba(239,68,68,0.12);--err-hover:rgba(239,68,68,0.22);--err-line:rgba(239,68,68,0.34);--err-text:#fecaca;
+  --rev:#f97316;--rev-bg:rgba(249,115,22,0.14);--rev-line:rgba(249,115,22,0.36);--rev-text:#fed7aa;
+  --r-lg:12px;--r-md:8px;--r-sm:6px;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.45;min-height:100vh;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button,input,select,a{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--blue-text);outline-offset:2px}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+/* Topbar */
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:8px 12px;padding:10px max(12px,env(safe-area-inset-right,0px)) 10px max(12px,env(safe-area-inset-left,0px));background:rgba(11,13,17,0.97);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:9px;min-width:0;flex:1 1 auto;overflow:hidden}
+.brand-text{min-width:0;overflow:hidden}
+.brand-icon{width:32px;height:32px;border-radius:var(--r-md);background:var(--surface-2);border:1px solid var(--line-strong);display:grid;place-items:center;color:var(--text);flex-shrink:0}
+.brand-title-row{display:flex;align-items:center;gap:6px;min-width:0}
+.brand h1{font-size:15px;font-weight:600;letter-spacing:-0.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.version-pill{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:11px;color:var(--text-2);background:var(--surface-2);border:1px solid var(--line);padding:1px 6px;border-radius:4px;flex-shrink:0}
+@media(max-width:429px){.version-pill{display:none}}
+.brand-meta{display:none;align-items:center;gap:8px;font-size:12px;color:var(--text-3);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.copyable{cursor:pointer;color:var(--text-2)}
+.copyable:hover{color:var(--text)}
+.topbar-right{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:999px;font-size:11.5px;font-weight:600;border:1px solid var(--line);background:var(--surface-2);white-space:nowrap}
+.pill .dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex-shrink:0}
+.pill.online{color:var(--ok)}
+.pill.offline{color:var(--err);border-color:var(--err-line);background:var(--err-bg)}
+.rssi-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:var(--r-sm);font-size:11.5px;font-family:var(--mono);font-variant-numeric:tabular-nums;border:1px solid var(--line);background:var(--surface-2);color:var(--text-2);cursor:pointer;white-space:nowrap;transition:opacity 140ms ease}
+.rssi-pill.stale{opacity:0.55}
+.rssi-pill.good{color:var(--ok);background:var(--ok-bg);border-color:var(--ok-line)}
+.rssi-pill.fair{color:var(--warn);background:var(--warn-bg);border-color:var(--warn-line)}
+.rssi-pill.poor{color:var(--err);background:var(--err-bg);border-color:var(--err-line)}
+.rssi-qual{display:none}
+@media(min-width:540px){.rssi-qual{display:inline}}
+@media(max-width:419px){.brand h1{font-size:14px}.brand-icon{width:30px;height:30px}.version-pill{font-size:10px;padding:1px 5px}.rssi-pill,.pill{font-size:11px;padding:4px 7px}}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border-radius:var(--r-sm);border:1px solid var(--line-strong);background:var(--surface-2);color:var(--text);font-size:12.5px;font-weight:500;cursor:pointer;text-decoration:none;white-space:nowrap;transition:background-color 140ms ease,border-color 140ms ease}
+.btn:hover:not(:disabled){background:var(--surface-3);border-color:rgba(255,255,255,0.22)}
+.btn:disabled{opacity:0.4;cursor:not-allowed}
+.btn-sm{height:28px;padding:0 10px;font-size:12px}
+.btn-ghost{background:transparent;border-color:var(--line);color:var(--text-2)}
+.btn-ghost:hover:not(:disabled){color:var(--text);background:var(--surface-2)}
+.btn-primary{background:var(--blue-bg);border-color:var(--blue-line);color:var(--blue-text)}
+.btn-primary:hover:not(:disabled){background:var(--blue-hover);color:#fff}
+.btn-danger{background:var(--err-bg);border-color:var(--err-line);color:var(--err-text)}
+.btn-danger:hover:not(:disabled){background:var(--err-hover);color:#fff}
+.desk-only{display:none}
+.mob-only{display:inline-flex}
+.header-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
+
+/* Mobile Segmented Tabs */
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--surface);border-radius:10px;padding:4px;margin:12px 14px 0}
+.tab-btn{padding:8px 6px;border:none;border-radius:7px;background:transparent;color:var(--text-2);font-size:13px;font-weight:600;cursor:pointer;transition:background-color 140ms ease,color 140ms ease}
+.tab-btn[aria-selected="true"]{background:var(--surface-3);color:var(--text)}
+
+/* Workspace Layout (Mobile: tabbed; Desktop >=960px: sticky 2-column control deck) */
+.workspace{max-width:1440px;margin:0 auto;padding:12px 14px calc(28px + env(safe-area-inset-bottom,0))}
+.left-col,.right-col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.split-2{display:grid;grid-template-columns:1fr;gap:14px}
+.tab-section{display:none}
+.tab-section.active{display:block}
+.left-col.tab-section.active{display:flex}
+.mobile-only-card{display:flex}
+
+@media(min-width:960px){
+  .topbar{height:60px;padding:0 24px;gap:12px}
+  .brand-meta{display:flex}
+  .desk-only{display:inline-flex}
+  .mob-only{display:none}
+  .tabs{display:none}
+  .workspace{padding:20px 24px 32px;display:grid;grid-template-columns:386px minmax(0,1fr);gap:20px;align-items:start}
+  .left-col{position:sticky;top:80px;gap:16px}
+  .right-col{gap:16px}
+  .tab-section{display:block}
+  .left-col.tab-section{display:flex}
+  .card.mobile-only-card{display:none}
+}
+@media(min-width:1220px){
+  .split-2{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+}
+
+/* Cards */
+.card{display:flex;flex-direction:column;background:var(--surface);border:none;border-radius:var(--r-lg);overflow:hidden}
+.card-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.card-title{font-size:12px;font-weight:600;letter-spacing:0.05em;text-transform:uppercase;color:var(--text-2)}
+.card-sub{font-size:12px;color:var(--text-3);margin-top:1px}
+.card-header>.card-sub{margin-top:0}
+.card-body{padding:16px;flex:1}
+.card-footer{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding:10px 16px;background:rgba(0,0,0,0.22);border-top:1px solid var(--line);font-size:11.5px;color:var(--text-3)}
+.card-footer strong{font-family:var(--mono);font-variant-numeric:tabular-nums;font-weight:500;color:var(--text-2);margin-left:4px}
+
+/* Door Visual Deck (4x4 warm cream raised-panel sectional door) */
+.door-stage{display:grid;grid-template-columns:170px minmax(0,1fr);gap:14px;align-items:center;margin-bottom:14px}
+.door-bay{position:relative;width:170px;height:125px;border-radius:var(--r-md);background:#151412;border:none;padding:4px;overflow:hidden;box-shadow:inset 0 4px 12px rgba(0,0,0,0.72)}
+@media(max-width:420px){
+  .door-stage{grid-template-columns:1fr;justify-items:center;text-align:center}
+  .door-bay{width:226px;height:167px}
+  .door-state-info{align-items:center}
+  .door-state-row{justify-content:center}
+}
+.door-bay-interior{position:relative;width:100%;height:100%;border-radius:4px;overflow:hidden;background:repeating-linear-gradient(0deg,transparent,transparent 10px,rgba(255,255,255,0.018) 10px,rgba(255,255,255,0.018) 11px),radial-gradient(circle at 50% 25%,rgba(255,255,255,0.06),transparent 72%);box-shadow:inset 2px 0 0 #7b6f5f,inset -2px 0 0 #7b6f5f,inset 0 2px 0 #5b5246}
+.door-bay-interior::after{content:"";position:absolute;inset:0 0 auto 0;height:10px;background:linear-gradient(180deg,rgba(0,0,0,0.34),transparent);pointer-events:none;z-index:2}
+.door-panel{position:absolute;inset:0;will-change:transform;box-shadow:0 4px 12px rgba(0,0,0,0.45)}
+.door-svg{display:block;width:100%;height:100%}
+.door-state-info{display:flex;flex-direction:column;gap:8px;min-width:0}
+.door-state-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.state-badge{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:var(--r-sm);font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:11.5px;font-weight:600;letter-spacing:0.03em;white-space:nowrap;border:1px solid var(--line-strong);background:var(--surface-2);color:var(--text-2)}
+.pos-chip{display:inline-flex;align-items:center;padding:5px 8px;border-radius:var(--r-sm);font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:11.5px;font-weight:600;letter-spacing:0.02em;white-space:nowrap;background:var(--surface-2);color:var(--text)}
+.state-badge::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex-shrink:0}
+.state-CLOSED{border-color:var(--ok-line);background:var(--ok-bg);color:var(--ok)}
+.state-OPEN{border-color:var(--warn-line);background:var(--warn-bg);color:var(--warn)}
+.state-OPENING,.state-CLOSING{border-color:var(--blue-line);background:var(--blue-bg);color:var(--blue-text)}
+.state-REVERSING{border-color:var(--rev-line);background:var(--rev-bg);color:var(--rev-text)}
+.state-STOPPED{border-color:var(--err-line);background:var(--err-bg);color:var(--err)}
+.state-OPENING::before,.state-CLOSING::before,.state-REVERSING::before{animation:blink 1s steps(2,end) infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.25}}
+.door-meta-list{display:flex;flex-direction:column;gap:2px;font-size:12.5px;color:var(--text-2)}
+.door-meta-list span{color:var(--text-3)}
+.pos-track{width:100%;height:4px;background:var(--surface-3);border-radius:999px;overflow:hidden;margin-bottom:14px}
+.pos-fill{height:100%;width:0%;background:var(--ok);border-radius:999px;transition:width 120ms linear,background-color 140ms ease}
+.pos-fill.moving{background:var(--blue)}
+.pos-fill.open{background:var(--warn)}
+.pos-fill.stopped{background:var(--err)}
+
+/* Safety Summary (visible on mobile Control & compact inside left deck) */
+.safety-summary{display:flex;align-items:center;gap:6px;padding:7px 10px;border-radius:var(--r-sm);font-size:12px;font-weight:600;border:1px solid var(--ok-line);background:var(--ok-bg);color:var(--ok-text);margin-bottom:12px}
+.safety-summary.warn{border-color:var(--warn-line);background:var(--warn-bg);color:var(--warn-text)}
+.safety-summary.err{border-color:var(--err-line);background:var(--err-bg);color:var(--err-text)}
+@media(min-width:960px){.safety-summary.clear{display:none}}
+
+/* Door Action Buttons (Mobile: contextual tall thumb; Desktop: 3-up tactile deck) */
+.control-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ctrl-btn{position:relative;display:flex;align-items:center;justify-content:center;gap:7px;min-height:52px;padding:10px;border-radius:var(--r-md);border:1px solid var(--line-strong);background:var(--surface-2);color:var(--text);font-weight:600;font-size:13px;letter-spacing:0.03em;text-transform:uppercase;cursor:pointer;transition:background-color 140ms ease,border-color 140ms ease,opacity 140ms ease}
+.ctrl-btn:disabled{opacity:0.4;cursor:not-allowed}
+.ctrl-btn.primary{grid-column:1/-1;order:1;min-height:58px;font-size:14px}
+.ctrl-btn.secondary{order:2}
+.ctrl-btn.tertiary{order:3}
+.ctrl-btn.wide{grid-column:1/-1;order:3;min-height:46px}
+.ctrl-btn.dimmed{opacity:0.65}
+.ctrl-open{background:rgba(34,197,94,0.10);border-color:rgba(34,197,94,0.30);color:#86efac}
+.ctrl-open:hover:not(:disabled){background:rgba(34,197,94,0.18);border-color:rgba(34,197,94,0.55);color:#fff}
+.ctrl-close{background:rgba(245,158,11,0.09);border-color:rgba(245,158,11,0.28);color:#fcd34d}
+.ctrl-close:hover:not(:disabled){background:rgba(245,158,11,0.17);border-color:rgba(245,158,11,0.52);color:#fff}
+.ctrl-toggle{background:rgba(59,130,246,0.11);border-color:rgba(59,130,246,0.32);color:#93c5fd}
+.ctrl-toggle:hover:not(:disabled){background:rgba(59,130,246,0.20);border-color:rgba(59,130,246,0.58);color:#fff}
+.ctrl-toggle.primary{background:var(--err-bg);border-color:var(--err-line);color:var(--err-text)}
+@media(min-width:960px){
+  .control-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .ctrl-btn{flex-direction:column;height:68px;min-height:68px !important;padding:10px 6px;gap:5px;grid-column:auto !important;order:0 !important;opacity:1 !important;font-size:11.5px !important;white-space:nowrap}
+}
+.lockout-bar{width:100%;height:3px;background:var(--surface-3);border-radius:999px;overflow:hidden;margin-top:12px}
+.lockout-progress{height:100%;background:var(--blue);width:0%;transition:width 100ms linear}
+
+.inline-link{background:none;border:none;color:#60a5fa;font-family:var(--mono);font-size:11px;cursor:pointer;padding:0;white-space:nowrap;flex-shrink:0}
+.inline-link:hover{text-decoration:underline}
+
+/* Safety Interlocks & Metric Grids */
+.safety-strip{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:14px}
+@media(min-width:1220px){.safety-strip{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:349px){.safety-strip{grid-template-columns:1fr}}
+.safety-pill{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;border-radius:var(--r-md);background:var(--surface-2);border:none;font-size:12px;min-width:0}
+.safety-pill .label{color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.safety-pill .val{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--ok);white-space:nowrap;flex-shrink:0}
+.safety-pill.alert{background:var(--err-bg)}
+.safety-pill.alert .label,.safety-pill.alert .val{color:var(--err)}
+
+.metric-grid-3,.metric-grid-2{display:grid;gap:2px;background:var(--surface);border:none;border-radius:var(--r-md);overflow:hidden}
+.metric-grid-3{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:640px){.metric-grid-3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.metric-grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:440px){.metric-grid-2,.metric-grid-3{grid-template-columns:1fr}}
+.metric-cell{background:var(--surface-2);padding:10px 13px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.metric-cell.clickable{cursor:pointer;text-align:left;border:none;font:inherit;color:inherit;transition:background-color 140ms ease}
+.metric-cell.clickable:hover{background:var(--surface-3)}
+.metric-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.metric-label{font-size:10.5px;font-weight:500;text-transform:uppercase;letter-spacing:0.04em;color:var(--text-3)}
+.metric-val{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:13px;font-weight:500;color:var(--text);overflow-wrap:anywhere}
+.text-ok{color:var(--ok)}.text-warn{color:var(--warn)}.text-err{color:var(--err)}.text-muted{color:var(--text-2)}
+
+/* Storage Bar & Toolbar */
+.storage-row{margin-bottom:12px}
+.storage-labels{display:flex;justify-content:space-between;font-size:12px;color:var(--text-2);margin-bottom:6px;gap:8px}
+.progress-track{height:6px;border-radius:999px;background:var(--surface-3);overflow:hidden}
+.progress-fill{height:100%;border-radius:999px;background:var(--blue);transition:width 240ms ease}
+.toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:12px}
+.toolbar .btn{width:100%;padding:0 8px}
+@media(max-width:349px){.toolbar{grid-template-columns:1fr}}
+
+/* System Maintenance Tiles (Mobile Tab 3) */
+.sys-actions{display:grid;grid-template-columns:1fr;gap:8px}
+@media(min-width:560px){.sys-actions{grid-template-columns:repeat(2,1fr)}}
+.sys-tile{display:flex;flex-direction:column;gap:2px;padding:11px 13px;border-radius:var(--r-md);border:none;background:var(--surface-2);text-decoration:none;text-align:left;cursor:pointer}
+.sys-tile:hover{background:var(--surface-3)}
+.sys-tile.danger{background:var(--err-bg)}
+.sys-tile-title{font-size:13px;font-weight:600;color:var(--text)}
+.sys-tile.danger .sys-tile-title{color:var(--err-text)}
+.sys-tile-desc{font-size:12px;color:var(--text-3)}
+
+/* REST Console */
+.console-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;flex:1 1 auto}
+.console-clear{margin-left:auto}
+.console-out{background:var(--recess);border-top:1px solid var(--line);padding:11px 16px;height:150px;overflow-y:auto;font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:12px;line-height:1.55;color:var(--text-2)}
+.log-line{display:flex;gap:10px;white-space:pre-wrap;overflow-wrap:anywhere}
+.log-time{color:var(--text-3);flex-shrink:0}
+.log-ok{color:#86efac}.log-err{color:#fca5a5}.log-info{color:#93c5fd}
+
+/* Toast & Modal */
+.toast{position:fixed;right:20px;bottom:20px;max-width:min(360px,calc(100vw - 40px));padding:9px 14px;border-radius:var(--r-md);background:var(--surface-3);border:1px solid var(--line-strong);color:var(--text);font-size:13px;display:none;z-index:50}
+.modal{background:var(--surface);color:var(--text);border:1px solid var(--line-strong);border-radius:var(--r-lg);padding:0;max-width:380px;width:calc(100vw - 28px);margin:auto;overflow:hidden}
+.modal::backdrop{background:rgba(5,6,8,0.74)}
+.modal-head{padding:12px 16px;border-bottom:1px solid var(--line);font-size:14px;font-weight:600;color:var(--text)}
+.modal-body{padding:14px 16px;font-size:13.5px;color:var(--text-2);line-height:1.5}
+.modal-foot{display:flex;justify-content:flex-end;gap:8px;padding:11px 16px;border-top:1px solid var(--line);background:var(--recess)}
+
+/* In-UI Log Viewer Modal */
+.viewer-modal{max-width:960px;width:calc(100vw - 24px);height:min(84vh,780px);border:none;box-shadow:0 24px 60px rgba(0,0,0,0.65)}
+.viewer-modal:focus{outline:none}
+.viewer-modal[open]{display:flex;flex-direction:column}
+.viewer-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--surface)}
+.viewer-title-wrap{display:flex;align-items:center;gap:8px;min-width:0}
+.viewer-title{font-size:14px;font-weight:600;color:var(--text)}
+.viewer-sub{font-size:11.5px;color:var(--text-3);font-family:var(--mono);white-space:nowrap}
+.viewer-controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 16px;background:var(--surface);border-bottom:1px solid var(--line)}
+.viewer-tabs{display:inline-flex;flex-wrap:wrap;gap:4px;background:var(--recess);padding:3px;border-radius:var(--r-md)}
+.viewer-tab{padding:5px 10px;border:none;border-radius:var(--r-sm);background:transparent;color:var(--text-2);font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;transition:background-color 140ms ease,color 140ms ease}
+.viewer-tab[aria-selected="true"]{background:var(--surface-3);color:var(--text)}
+.viewer-filter-row{display:flex;align-items:center;gap:6px;flex:1 1 220px;justify-content:flex-end;min-width:0}
+.viewer-search{flex:1 1 160px;max-width:260px;min-width:110px;height:30px;padding:0 10px;border-radius:var(--r-sm);border:none;background:var(--surface-2);color:var(--text);font-size:12.5px}
+.viewer-search::placeholder{color:var(--text-3)}
+.lvl-chips{display:none;align-items:center;gap:3px;background:var(--recess);padding:2px;border-radius:var(--r-sm)}
+.lvl-chips.show{display:inline-flex}
+.lvl-chip{padding:4px 7px;border:none;border-radius:4px;background:transparent;color:var(--text-2);font-size:11px;font-weight:600;cursor:pointer}
+.lvl-chip.active{background:var(--surface-3);color:var(--text)}
+.viewer-meta{padding:7px 16px;background:rgba(0,0,0,0.22);border-bottom:1px solid var(--line);font-size:11.5px;color:var(--text-3);display:flex;flex-wrap:wrap;gap:6px 14px;font-family:var(--mono)}
+.viewer-meta strong{color:var(--text-2);font-weight:500;margin-left:3px}
+.viewer-body{flex:1;min-height:0;overflow:auto;padding:12px 16px;background:var(--recess);display:flex;flex-direction:column;gap:8px}
+.viewer-status{margin:auto;text-align:center;color:var(--text-2);font-size:13px;display:flex;flex-direction:column;align-items:center;gap:10px;padding:24px}
+.rpt-pre{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:12px;line-height:1.58;white-space:pre-wrap;overflow-wrap:anywhere}
+.rpt-head{color:#93c5fd;font-weight:600}
+.rpt-sec{color:var(--text);font-weight:600;margin-top:6px}
+.rpt-err{color:#fca5a5}
+.rpt-warn{color:#fde68a}
+.rpt-info{color:#93c5fd}
+.rpt-ok{color:#86efac}
+.rpt-dim{color:var(--text-2)}
+.ev-card{background:var(--surface);border-radius:var(--r-md);padding:10px 12px;display:flex;flex-direction:column;gap:5px}
+.ev-top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:12px}
+.ev-lvl{padding:2px 6px;border-radius:4px;font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:0.03em}
+.ev-lvl.err{background:var(--err-bg);color:var(--err-text)}
+.ev-lvl.warn{background:var(--warn-bg);color:var(--warn-text)}
+.ev-code{font-family:var(--mono);font-weight:600;color:var(--text)}
+.ev-id{font-family:var(--mono);color:var(--text-3)}
+.ev-tags{margin-left:auto;display:flex;flex-wrap:wrap;gap:4px 10px;font-family:var(--mono);font-size:11px;color:var(--text-3)}
+.ev-msg{font-family:var(--mono);font-size:12px;color:var(--text-2);overflow-wrap:anywhere;line-height:1.45}
+.tr-table-wrap{overflow-x:auto;border-radius:var(--r-md);background:var(--surface)}
+.tr-table{width:100%;border-collapse:collapse;font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:11.5px;white-space:nowrap}
+.tr-table th{text-align:left;padding:7px 10px;color:var(--text-3);font-weight:600;font-size:10.5px;text-transform:uppercase;letter-spacing:0.04em;border-bottom:1px solid var(--line);background:rgba(0,0,0,0.18)}
+.tr-table td{padding:6px 10px;color:var(--text-2);border-bottom:1px solid rgba(255,255,255,0.04)}
+.tr-table tr:last-child td{border-bottom:none}
+.tr-kind{padding:1px 6px;border-radius:4px;font-size:10.5px;font-weight:600;background:var(--surface-3);color:var(--text)}
+.tr-kind.INV{background:var(--err-bg);color:var(--err-text)}
+.tr-kind.WIFI{background:var(--warn-bg);color:var(--warn-text)}
+.tr-kind.CMD,.tr-kind.RELAY{background:var(--blue-bg);color:var(--blue-text)}
+.tr-kind.STATE{background:var(--ok-bg);color:var(--ok-text)}
+.sn-card{background:var(--surface);border-radius:var(--r-md);overflow:hidden}
+.sn-card summary{list-style:none;cursor:pointer;padding:10px 12px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:12px;color:var(--text-2)}
+.sn-card summary::-webkit-details-marker{display:none}
+.sn-card summary::before{content:"\25B8";font-size:11px;color:var(--text-3);transition:transform 140ms ease;flex-shrink:0}
+.sn-card[open] summary::before{transform:rotate(90deg)}
+.sn-card summary:hover{background:var(--surface-2)}
+.sn-detail{padding:10px 12px;border-top:1px solid var(--line);background:rgba(0,0,0,0.18);display:flex;flex-direction:column;gap:8px}
+.sn-kv{display:flex;flex-wrap:wrap;gap:4px 12px;font-family:var(--mono);font-size:11.5px;color:var(--text-3)}
+.sn-kv strong{color:var(--text-2);font-weight:500;margin-left:3px}
+@media(max-width:600px){
+  .viewer-modal{width:calc(100vw - 12px);height:90vh}
+  .viewer-controls{flex-direction:column;align-items:stretch}
+  .viewer-filter-row{justify-content:flex-start;flex:0 0 auto}
+  .viewer-search{max-width:none}
+  .ev-tags{margin-left:0}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-icon" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 64 64" fill="none">
+        <path d="M10 26L32 10l22 16v28H10V26z" fill="#1f2531" stroke="#eef2f6" stroke-width="3" stroke-linejoin="round"/>
+        <rect x="17" y="28" width="30" height="26" rx="1" fill="#ebe7de"/>
+        <path d="M17 34.5h30M17 41h30M17 47.5h30" stroke="#a69e90" stroke-width="1.6"/>
+        <path d="M28 50.8q4 1.6 8 0" stroke="#1c1e22" stroke-width="2.2" stroke-linecap="round"/>
+        <rect x="17" y="52.5" width="30" height="2" fill="#1c1e22"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <div class="brand-title-row">
+        <h1>ESP32 Garage</h1>
+        <span class="version-pill" id="appVersionBadge">v1.0.19</span>
+      </div>
+      <div class="brand-meta">
+        <span class="pill online" id="connPillDesk" style="border:none;background:none;padding:0"><span class="dot"></span><span id="connTextDesk">Online</span></span>
+        <span>&middot;</span>
+        <span class="mono copyable" id="hostIpDisplay" title="Click to copy IP" onclick="copyText(this.textContent)">192.168.1.33</span>
+        <span id="hostSep">&middot;</span>
+        <span class="mono copyable" title="Click to copy hostname" onclick="copyText('garage-door.local')">garage-door.local</span>
+      </div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <button type="button" class="rssi-pill" id="headerWifiPill" onclick="switchTab('diag')" title="Wi-Fi signal strength">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/>
+      </svg>
+      <span id="headerWifiText">-- dBm</span>
+    </button>
+    <a class="btn btn-primary desk-only" href="/update">OTA Update</a>
+    <a class="btn desk-only" href="/setup">Wi-Fi Setup</a>
+    <button type="button" class="btn btn-danger desk-only" onclick="rebootEsp()">Reboot</button>
+    <span id="connPill" class="pill online mob-only"><span class="dot"></span><span id="connText">Online</span></span>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="Dashboard sections">
+  <button type="button" role="tab" id="tabControl" class="tab-btn" aria-selected="true" onclick="switchTab('control')">Control</button>
+  <button type="button" role="tab" id="tabDiag" class="tab-btn" aria-selected="false" onclick="switchTab('diag')">Diagnostics</button>
+  <button type="button" role="tab" id="tabSystem" class="tab-btn" aria-selected="false" onclick="switchTab('system')">System</button>
+</nav>
+
+<main class="workspace">
+  <!-- Door control column -->
+  <aside class="left-col tab-section active" data-tab="control">
+    <section class="card">
+      <div class="card-header">
+        <span class="card-title">Door Control</span>
+        <span class="card-sub mono" id="lastUpdated" aria-live="polite">Updating...</span>
+      </div>
+      <div class="card-body">
+        <div class="door-stage">
+          <div class="door-bay" aria-hidden="true">
+            <div class="door-bay-interior">
+              <div class="door-panel" id="doorTrack" style="transform:translateY(0%)">
+                <svg class="door-svg" viewBox="0 0 240 180" preserveAspectRatio="none">
+                  <defs>
+                    <linearGradient id="gdFace" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#f0ede6"/>
+                      <stop offset="55%" stop-color="#e8e3d9"/>
+                      <stop offset="100%" stop-color="#ddd7cb"/>
+                    </linearGradient>
+                    <linearGradient id="gdInset" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#f2efe9"/>
+                      <stop offset="100%" stop-color="#e9e4da"/>
+                    </linearGradient>
+                    <g id="gdPanel">
+                      <rect x="0" y="0" width="46" height="26" rx="0.5" fill="#d8d2c6" stroke="#b6aea0" stroke-width="0.6"/>
+                      <polygon points="0.4,0.4 45.6,0.4 40.8,4.6 5.2,4.6" fill="#cbc4b6"/>
+                      <polygon points="0.4,0.4 5.2,4.6 5.2,21.4 0.4,25.6" fill="#d5cfc2"/>
+                      <polygon points="45.6,0.4 45.6,25.6 40.8,21.4 40.8,4.6" fill="#ebe7df"/>
+                      <polygon points="0.4,25.6 45.6,25.6 40.8,21.4 5.2,21.4" fill="#f5f2ec"/>
+                      <rect x="5.2" y="4.6" width="35.6" height="16.8" rx="0.4" fill="url(#gdInset)" stroke="#c7bfb1" stroke-width="0.5"/>
+                      <path d="M5.6 21V5h34.8" fill="none" stroke="rgba(255,255,255,0.65)" stroke-width="0.55"/>
+                      <path d="M40.4 5.4V21H5.8" fill="none" stroke="rgba(90,82,70,0.16)" stroke-width="0.55"/>
+                    </g>
+                  </defs>
+                  <!-- Warm off-white sectional door body -->
+                  <rect x="0" y="0" width="240" height="175" fill="url(#gdFace)"/>
+                  <!-- Horizontal section seams (4 sections) -->
+                  <path d="M0 43.75H240M0 87.5H240M0 131.25H240" stroke="#a69e91" stroke-width="0.85"/>
+                  <path d="M0 44.5H240M0 88.25H240M0 132H240" stroke="rgba(255,255,255,0.55)" stroke-width="0.6"/>
+                  <!-- Subtle upper molding groove on bottom section -->
+                  <line x1="0" y1="134.8" x2="240" y2="134.8" stroke="rgba(120,111,98,0.34)" stroke-width="0.55"/>
+                  <!-- Row 1 (top) -->
+                  <use href="#gdPanel" x="10" y="9"/><use href="#gdPanel" x="68" y="9"/><use href="#gdPanel" x="126" y="9"/><use href="#gdPanel" x="184" y="9"/>
+                  <!-- Row 2 -->
+                  <use href="#gdPanel" x="10" y="52.5"/><use href="#gdPanel" x="68" y="52.5"/><use href="#gdPanel" x="126" y="52.5"/><use href="#gdPanel" x="184" y="52.5"/>
+                  <!-- Row 3 -->
+                  <use href="#gdPanel" x="10" y="96"/><use href="#gdPanel" x="68" y="96"/><use href="#gdPanel" x="126" y="96"/><use href="#gdPanel" x="184" y="96"/>
+                  <!-- Row 4 (bottom) -->
+                  <use href="#gdPanel" x="10" y="138.5"/><use href="#gdPanel" x="68" y="138.5"/><use href="#gdPanel" x="126" y="138.5"/><use href="#gdPanel" x="184" y="138.5"/>
+                  <!-- Faint inner jamb side shading -->
+                  <rect x="0" y="0" width="4" height="175" fill="rgba(40,34,26,0.12)"/>
+                  <rect x="236" y="0" width="4" height="175" fill="rgba(40,34,26,0.12)"/>
+                  <!-- Curved black bottom pull handle -->
+                  <g transform="translate(120 169)">
+                    <ellipse cx="0" cy="2.6" rx="11.5" ry="1.4" fill="rgba(0,0,0,0.22)"/>
+                    <path d="M-11.2 -1.2 C-9.4 -1.6,-8.6 -1,-7.2 -0.3 C-4.2 1.1,4.2 1.1,7.2 -0.3 C8.6 -1,9.4 -1.6,11.2 -1.2 C11.9 -0.9,11.8 1.5,10.9 1.9 C8.9 2.4,8.2 1.6,6.8 1.9 C4.0 2.6,-4.0 2.6,-6.8 1.9 C-8.2 1.6,-8.9 2.4,-10.9 1.9 C-11.8 1.5,-11.9 -0.9,-11.2 -1.2 Z" fill="#1e2024"/>
+                    <path d="M-9.2 -0.4 C-4.6 1.6,4.6 1.6,9.2 -0.4" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="0.65" stroke-linecap="round"/>
+                  </g>
+                  <!-- Dark rubber bottom weatherseal -->
+                  <rect x="0" y="175" width="240" height="5" fill="#1b1d21"/>
+                  <line x1="0" y1="175.4" x2="240" y2="175.4" stroke="rgba(255,255,255,0.18)" stroke-width="0.7"/>
+                </svg>
+              </div>
+            </div>
+          </div>
+          <div class="door-state-info">
+            <div class="door-state-row">
+              <div class="state-badge state-UNKNOWN" id="doorStateBadge" aria-live="polite">UNKNOWN</div>
+              <span class="pos-chip mono" id="doorPosBadge" aria-label="Door position">0%</span>
+            </div>
+            <div class="door-meta-list">
+              <div><span>Last:</span> <strong id="doorSubtext">--</strong></div>
+              <div><span>Uptime:</span> <strong class="mono" id="heroUptime">--</strong></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pos-track" aria-hidden="true"><div id="posFill" class="pos-fill"></div></div>
+        <div id="safetySummary" class="safety-summary clear" aria-live="polite">Safety &amp; Sensors Clear</div>
+
+        <div class="control-grid">
+          <button type="button" id="btnOpen" class="ctrl-btn ctrl-open primary" onclick="sendCmd('/on','OPEN')" title="POST /on">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 15l-6-6-6 6"/></svg>
+            <span id="btnOpenLabel">OPEN DOOR</span>
+          </button>
+          <button type="button" id="btnClose" class="ctrl-btn ctrl-close secondary dimmed" onclick="sendCmd('/off','CLOSE')" title="POST /off">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            <span id="btnCloseLabel">CLOSE</span>
+          </button>
+          <button type="button" id="btnToggle" class="ctrl-btn ctrl-toggle tertiary" onclick="sendCmd('/toggle','TOGGLE')" title="POST /toggle">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M13 5l7 7-7 7"/></svg>
+            <span id="btnToggleLabel">TOGGLE</span>
+          </button>
+        </div>
+        <div class="lockout-bar" aria-hidden="true"><div id="lockoutProgress" class="lockout-progress"></div></div>
+      </div>
+      <div class="card-footer">
+        <span>Relay<strong>GPIO 27</strong></span>
+        <span>Open<strong>GPIO 25</strong></span>
+        <span>Closed<strong>GPIO 26</strong></span>
+        <span>OTA<strong>/update</strong></span>
+      </div>
+    </section>
+  </aside>
+
+  <!-- Diagnostics and system column -->
+  <div class="right-col">
+    <!-- Diagnostics -->
+    <div class="tab-section" data-tab="diag">
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <section class="card">
+          <div class="card-header">
+            <span class="card-title">Hardware Sensors &amp; Safety Interlocks</span>
+            <button type="button" class="btn btn-sm btn-ghost" onclick="fetchState()">Refresh</button>
+          </div>
+          <div class="card-body">
+            <div class="safety-strip">
+              <div class="safety-pill" id="pillObstacle"><span class="label">Obstacle</span><span class="val" id="flagObstacle">CLEAR</span></div>
+              <div class="safety-pill" id="pillSensorFault"><span class="label">Sensor Fault</span><span class="val" id="flagSensorFault">CLEAR</span></div>
+              <div class="safety-pill" id="pillStall"><span class="label">Mid-Track Stall</span><span class="val" id="flagStall">CLEAR</span></div>
+              <div class="safety-pill" id="pillFailed"><span class="label">Failed to Move</span><span class="val" id="flagFailedToMove">CLEAR</span></div>
+            </div>
+            <div class="metric-grid-3">
+              <div class="metric-cell">
+                <span class="metric-label">Closed Sensor (GPIO 26)</span>
+                <span class="metric-val text-muted" id="sensorClosed">INACTIVE</span>
+              </div>
+              <div class="metric-cell">
+                <span class="metric-label">Open Sensor (GPIO 25)</span>
+                <span class="metric-val text-muted" id="sensorOpen">INACTIVE</span>
+              </div>
+              <div class="metric-cell">
+                <span class="metric-label">Estimated Position</span>
+                <span class="metric-val" id="posValue">0%</span>
+              </div>
+              <div class="metric-cell">
+                <div class="metric-top">
+                  <span class="metric-label">Calibrated Flight</span>
+                  <button type="button" class="inline-link" onclick="confirmResetCal()">RESET &#8634;</button>
+                </div>
+                <span class="metric-val" id="calFlight">17.0s / 17.0s</span>
+              </div>
+              <div class="metric-cell">
+                <span class="metric-label">Last Commanded</span>
+                <span class="metric-val" id="lastDirection">NONE</span>
+              </div>
+              <div class="metric-cell">
+                <span class="metric-label">Controller Uptime</span>
+                <span class="metric-val" id="uptimeVal">0s</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div class="split-2">
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Wi-Fi Link &amp; Diagnostics</div>
+                <div class="card-sub">IEEE 802.11 reason codes &amp; RSSI health</div>
+              </div>
+              <button type="button" class="btn btn-sm btn-ghost" onclick="fetchState()">Refresh Link</button>
+            </div>
+            <div class="card-body">
+              <div class="metric-grid-2">
+                <div class="metric-cell">
+                  <span class="metric-label">Signal (RSSI)</span>
+                  <span class="metric-val text-muted" id="wifiRssiVal">-- dBm</span>
+                </div>
+                <div class="metric-cell">
+                  <span class="metric-label">Uptime &amp; Channel</span>
+                  <span class="metric-val text-muted" id="wifiLinkVal">--</span>
+                </div>
+                <div class="metric-cell">
+                  <span class="metric-label">Disconnects / Fallbacks</span>
+                  <span class="metric-val text-muted" id="wifiDropsVal">0 drops / 0 AP</span>
+                </div>
+                <div class="metric-cell">
+                  <span class="metric-label">Last Disconnect Reason</span>
+                  <span class="metric-val text-muted" id="wifiReasonVal">NONE</span>
+                </div>
+                <div class="metric-cell">
+                  <span class="metric-label">Pre-Drop Signal</span>
+                  <span class="metric-val text-muted" id="wifiLastRssiVal">--</span>
+                </div>
+                <div class="metric-cell">
+                  <span class="metric-label">Last Outage</span>
+                  <span class="metric-val text-muted" id="wifiLastOutageVal">--</span>
+                </div>
+                <div class="metric-cell">
+                  <span class="metric-label">Last Session</span>
+                  <span class="metric-val text-muted" id="wifiLastSessionVal">--</span>
+                </div>
+                <div class="metric-cell">
+                  <span class="metric-label">Free Heap</span>
+                  <span class="metric-val text-muted" id="freeHeapVal">--</span>
+                </div>
+              </div>
+            </div>
+            <div class="card-footer">
+              <span>BSSID<strong id="wifiBssidVal">--</strong></span>
+              <span>IP Mode<strong id="wifiIpModeVal">--</strong></span>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Pre-Fault Logs &amp; Storage</div>
+                <div class="card-sub">3 min RAM buffer &middot; 30-day auto-reset</div>
+              </div>
+              <div class="header-actions">
+                <button type="button" class="btn btn-sm btn-ghost" onclick="fetchLogStatus()">Refresh</button>
+                <button type="button" class="btn btn-sm btn-danger" onclick="resetLogs()">Reset Logs</button>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="storage-row">
+                <div class="storage-labels">
+                  <span>LittleFS Partition</span>
+                  <span class="mono" id="logFsStatusVal">Checking...</span>
+                </div>
+                <div class="progress-track"><div class="progress-fill" id="logStorageBar" style="width:0%"></div></div>
+              </div>
+              <div class="toolbar">
+                <button type="button" class="btn btn-sm" onclick="openLogViewer('report')">View Report</button>
+                <button type="button" class="btn btn-sm" onclick="openLogViewer('events')">View Events</button>
+                <button type="button" class="btn btn-sm" onclick="openLogViewer('sensors')">Raw Sensors</button>
+                <button type="button" class="btn btn-sm" onclick="openLogViewer('trace')">Live Trace</button>
+              </div>
+              <div class="metric-grid-2">
+                <button type="button" class="metric-cell clickable" onclick="openLogViewer('events')" title="Open event log viewer">
+                  <span class="metric-label">Errors / Warnings</span>
+                  <span class="metric-val text-muted" id="logCountsVal">0 / 0</span>
+                </button>
+                <div class="metric-cell">
+                  <span class="metric-label">Monthly Auto-Reset</span>
+                  <span class="metric-val" id="logResetCountdownVal">30d 0h left</span>
+                </div>
+                <div class="metric-cell">
+                  <span class="metric-label">Events Log Size</span>
+                  <span class="metric-val" id="logEventsSizeVal">0 B</span>
+                </div>
+                <div class="metric-cell">
+                  <span class="metric-label">Raw Sensors Size</span>
+                  <span class="metric-val" id="logSensorsSizeVal">0 B</span>
+                </div>
+              </div>
+            </div>
+            <div class="card-footer">
+              <span>Boot<strong id="logBootCountVal">--</strong></span>
+              <span>Reset<strong id="logResetReasonVal">--</strong></span>
+              <span>Min Heap<strong id="logMinHeapVal">--</strong></span>
+              <span>Inv<strong id="logInvariantVal">0</strong></span>
+              <span>Bounce<strong id="logBounceVal">0/0</strong></span>
+              <span>Dedup/Drop<strong id="logDedupDropVal">0/0</strong></span>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <!-- System and API console -->
+    <div class="tab-section" data-tab="system">
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <section class="card mobile-only-card">
+          <div class="card-header">
+            <span class="card-title">Controller &amp; Maintenance</span>
+          </div>
+          <div class="card-body">
+            <div class="sys-actions">
+              <a href="/update" class="sys-tile"><span class="sys-tile-title">OTA Firmware Update</span><span class="sys-tile-desc">Upload compiled .bin over Wi-Fi</span></a>
+              <a href="/setup" class="sys-tile"><span class="sys-tile-title">Wi-Fi Setup</span><span class="sys-tile-desc">Edit primary and backup SSID credentials</span></a>
+              <button type="button" class="sys-tile" onclick="confirmResetCal()"><span class="sys-tile-title">Reset Calibration</span><span class="sys-tile-desc">Clear learned flight times &amp; daily quota</span></button>
+              <button type="button" class="sys-tile danger" onclick="rebootEsp()"><span class="sys-tile-title">Reboot Controller</span><span class="sys-tile-desc">Restart ESP32 (pauses controls ~5s)</span></button>
+            </div>
+          </div>
+          <div class="card-footer">
+            <span id="hostIpMobileWrap">IP<strong id="hostIpMobile">--</strong></span>
+            <span>mDNS<strong>garage-door.local</strong></span>
+            <span>OTA<strong>/update</strong></span>
+            <span>FW<strong id="appVersionMobile">v1.0.19</strong></span>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <span class="card-title">API Console</span>
+            <div class="console-bar">
+              <button type="button" class="btn btn-sm mono" onclick="sendCmd('/state','GET')">GET /state</button>
+              <button type="button" class="btn btn-sm mono" onclick="sendCmd('/logs/status','GET')">GET /logs/status</button>
+              <button type="button" class="btn btn-sm mono" onclick="sendCmd('/logs/report','GET')">GET /logs/report</button>
+              <button type="button" class="btn btn-sm mono" onclick="sendCmd('/logs/trace','GET')">GET /logs/trace</button>
+              <button type="button" class="btn btn-sm mono" onclick="sendCmd('/toggle','POST')">POST /toggle</button>
+              <button type="button" class="btn btn-sm mono" onclick="sendCmd('/on','POST')">POST /on</button>
+              <button type="button" class="btn btn-sm mono" onclick="sendCmd('/off','POST')">POST /off</button>
+              <button type="button" class="btn btn-sm btn-ghost console-clear" onclick="clearLog()">Clear</button>
+            </div>
+          </div>
+          <div id="consoleLog" class="console-out" aria-live="polite">
+            <div class="log-line"><span class="log-time">[Ready]</span><span>Connected to controller.</span></div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<dialog id="confirmModal" class="modal" aria-labelledby="confirmTitle">
+  <div id="confirmTitle" class="modal-head">Confirm Action</div>
+  <div id="confirmText" class="modal-body"></div>
+  <div class="modal-foot">
+    <button type="button" id="confirmCancel" class="btn btn-sm btn-ghost">Cancel</button>
+    <button type="button" id="confirmOk" class="btn btn-sm btn-danger">Confirm</button>
+  </div>
+</dialog>
+
+<dialog id="logViewerModal" class="modal viewer-modal" tabindex="-1" aria-labelledby="logViewerTitle">
+  <div class="viewer-head">
+    <div class="viewer-title-wrap">
+      <span id="logViewerTitle" class="viewer-title">Diagnostic Logs</span>
+      <span id="logViewerCount" class="viewer-sub"></span>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn btn-sm btn-ghost" onclick="loadLogTab(viewerActiveTab)">Refresh</button>
+      <button type="button" class="btn btn-sm btn-ghost" onclick="copyViewerRaw()">Copy</button>
+      <a id="logViewerDownload" class="btn btn-sm" href="/logs/report" download="garage-diagnostic-report.txt">Download</a>
+      <button type="button" class="btn btn-sm btn-ghost" onclick="closeLogViewer()" aria-label="Close log viewer">Close</button>
+    </div>
+  </div>
+  <div class="viewer-controls">
+    <div class="viewer-tabs" role="tablist" aria-label="Log sources">
+      <button type="button" role="tab" class="viewer-tab" data-vtab="report" aria-selected="true" onclick="loadLogTab('report')">Report</button>
+      <button type="button" role="tab" class="viewer-tab" data-vtab="events" aria-selected="false" onclick="loadLogTab('events')">Events</button>
+      <button type="button" role="tab" class="viewer-tab" data-vtab="trace" aria-selected="false" onclick="loadLogTab('trace')">Live Trace</button>
+      <button type="button" role="tab" class="viewer-tab" data-vtab="sensors" aria-selected="false" onclick="loadLogTab('sensors')">Raw Sensors</button>
+    </div>
+    <div class="viewer-filter-row">
+      <div class="lvl-chips" id="viewerLvlChips" role="group" aria-label="Severity filter">
+        <button type="button" class="lvl-chip active" data-lvl="ALL" onclick="setViewerLevel('ALL')">All</button>
+        <button type="button" class="lvl-chip" data-lvl="ERROR" onclick="setViewerLevel('ERROR')">Err</button>
+        <button type="button" class="lvl-chip" data-lvl="WARN" onclick="setViewerLevel('WARN')">Warn</button>
+      </div>
+      <input type="search" id="logViewerFilter" class="viewer-search" placeholder="Filter logs..." oninput="renderViewerContent()" aria-label="Filter logs">
+    </div>
+  </div>
+  <div id="logViewerMeta" class="viewer-meta" style="display:none"></div>
+  <div id="logViewerBody" class="viewer-body" aria-live="polite"></div>
+</dialog>
+
+<script>
+const isFilePreview = (location.protocol === 'file:');
+
+function copyText(txt) {
+  const clean = String(txt || '').trim();
+  if (!clean) return;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(clean).then(() => showToast('Copied ' + clean)).catch(() => fallbackCopyText(clean));
+  } else {
+    fallbackCopyText(clean);
+  }
+}
+function fallbackCopyText(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); showToast('Copied ' + text); }
+  catch (_) { showToast('Copy manually'); }
+  document.body.removeChild(ta);
+}
+
+function switchTab(name) {
+  if (window.matchMedia('(min-width: 960px)').matches) return;
+  const tabMap = { control: 'tabControl', diag: 'tabDiag', system: 'tabSystem' };
+  Object.keys(tabMap).forEach((k) => {
+    document.getElementById(tabMap[k]).setAttribute('aria-selected', k === name ? 'true' : 'false');
+  });
+  document.querySelectorAll('.tab-section').forEach((sec) => {
+    const active = sec.getAttribute('data-tab') === name;
+    sec.classList.toggle('active', active);
+  });
+  if (name === 'diag') fetchLogStatus();
+}
+
+function syncDesktopMode() {
+  const isDesk = window.matchMedia('(min-width: 960px)').matches;
+  if (!isDesk) {
+    const activeBtn = document.querySelector('.tab-btn[aria-selected="true"]');
+    const name = activeBtn ? activeBtn.id.replace('tab', '').toLowerCase() : 'control';
+    switchTab(name);
+  }
+  if (lastState) applyContextualButtons(lastState);
+  else applyContextualButtons('CLOSED');
+}
+window.addEventListener('resize', syncDesktopMode);
+
+function askConfirm(title, message, okLabel) {
+  const dlg = document.getElementById('confirmModal');
+  if (!dlg || typeof dlg.showModal !== 'function') return Promise.resolve(confirm(message));
+  document.getElementById('confirmTitle').textContent = title;
+  document.getElementById('confirmText').textContent = message;
+  const okBtn = document.getElementById('confirmOk');
+  const cancelBtn = document.getElementById('confirmCancel');
+  okBtn.textContent = okLabel || 'Confirm';
+  return new Promise((resolve) => {
+    const cleanup = (val) => {
+      okBtn.removeEventListener('click', onOk);
+      cancelBtn.removeEventListener('click', onCancel);
+      dlg.removeEventListener('cancel', onCancel);
+      if (dlg.open) dlg.close();
+      resolve(val);
+    };
+    const onOk = () => cleanup(true);
+    const onCancel = (e) => { if (e && e.type === 'cancel') e.preventDefault(); cleanup(false); };
+    okBtn.addEventListener('click', onOk);
+    cancelBtn.addEventListener('click', onCancel);
+    dlg.addEventListener('cancel', onCancel);
+    dlg.showModal();
+    cancelBtn.focus();
+  });
+}
+
+function log(msg, type = 'ok') {
+  const c = document.getElementById('consoleLog');
+  const d = new Date().toTimeString().split(' ')[0];
+  const div = document.createElement('div');
+  div.className = 'log-line';
+  const timeSpan = document.createElement('span');
+  timeSpan.className = 'log-time';
+  timeSpan.textContent = `[${d}]`;
+  const msgSpan = document.createElement('span');
+  msgSpan.className = type === 'err' ? 'log-err' : (type === 'info' ? 'log-info' : 'log-ok');
+  msgSpan.textContent = String(msg);
+  div.appendChild(timeSpan);
+  div.appendChild(msgSpan);
+  c.prepend(div);
+  while (c.children.length > 150) c.removeChild(c.lastChild);
+}
+function clearLog() { document.getElementById('consoleLog').innerHTML = ''; }
+
+function showToast(text, ms = 2400) {
+  const t = document.getElementById('toast');
+  t.textContent = text;
+  t.style.display = 'block';
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => { t.style.display = 'none'; }, ms);
+}
+
+function formatTime24(date = new Date()) {
+  const p = (v) => String(v).padStart(2, '0');
+  return `${p(date.getHours())}:${p(date.getMinutes())}:${p(date.getSeconds())}`;
+}
+function formatUptime(sec) {
+  const d = Math.floor(sec / 86400);
+  const h = Math.floor((sec % 86400) / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = sec % 60;
+  if (d > 0) return `${d}d ${h}h`;
+  if (h > 0) return `${h}h ${m}m`;
+  if (m > 0) return `${m}m ${s}s`;
+  return `${s}s`;
+}
+function formatBytes(bytes) {
+  const n = Number(bytes) || 0;
+  return n < 1024 ? `${n} B` : `${(n / 1024).toFixed(1)} KB`;
+}
+function formatResetCountdown(sec) {
+  const s = Math.max(0, Number(sec) || 0);
+  const d = Math.floor(s / 86400);
+  const h = Math.floor((s % 86400) / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  if (d > 0) return `${d}d ${h}h left`;
+  if (h > 0) return `${h}h ${m}m left`;
+  return `${m}m left`;
+}
+
+function applyContextualButtons(state) {
+  const bOpen = document.getElementById('btnOpen');
+  const bClose = document.getElementById('btnClose');
+  const bToggle = document.getElementById('btnToggle');
+  const lOpen = document.getElementById('btnOpenLabel');
+  const lClose = document.getElementById('btnCloseLabel');
+  const lToggle = document.getElementById('btnToggleLabel');
+  if (!bOpen || !bClose || !bToggle) return;
+  const isDesk = window.matchMedia('(min-width: 960px)').matches;
+  bOpen.className = 'ctrl-btn ctrl-open';
+  bClose.className = 'ctrl-btn ctrl-close';
+  bToggle.className = 'ctrl-btn ctrl-toggle';
+  lOpen.textContent = 'OPEN';
+  lClose.textContent = 'CLOSE';
+  lToggle.textContent = 'TOGGLE';
+  if (state === 'OPEN') {
+    bClose.classList.add('primary');
+    lClose.textContent = isDesk ? 'CLOSE' : 'CLOSE DOOR';
+    bOpen.classList.add('secondary', 'dimmed');
+    bToggle.classList.add('tertiary');
+  } else if (state === 'OPENING' || state === 'CLOSING' || state === 'REVERSING') {
+    bToggle.classList.add('primary');
+    lToggle.textContent = isDesk ? 'STOP' : 'STOP DOOR';
+    bOpen.classList.add('secondary');
+    bClose.classList.add('tertiary');
+  } else if (state === 'STOPPED') {
+    bOpen.classList.add('secondary');
+    bClose.classList.add('tertiary');
+    bToggle.classList.add('wide');
+  } else {
+    bOpen.classList.add('primary');
+    lOpen.textContent = isDesk ? 'OPEN' : 'OPEN DOOR';
+    bClose.classList.add('secondary', 'dimmed');
+    bToggle.classList.add('tertiary');
+  }
+}
+
+const MOTOR_REACTION_DELAY_MS = 750;
+const RELAY_REVERSE_DELAY_MS = 500;
+let lastState = null;
+let lastFaultMask = -1;
+let logStatusTimer = null;
+let isFirstLoad = true;
+let clientPosPct = 0;
+let rafId = null;
+let animStartTime = null;
+let animStartPos = 0;
+let animTargetPos = 0;
+let animDurationMs = 17000;
+let animDelayMs = 0;
+let animIsReversal = false;
+let animState = null;
+let pollTimeout = null;
+let openDurationMs = 17000;
+let closeDurationMs = 17000;
+let lastCommandedDir = 'NONE';
+
+function renderPosition(pct, visualState) {
+  clientPosPct = Math.max(0, Math.min(100, pct));
+  const track = document.getElementById('doorTrack');
+  if (track) track.style.transform = `translateY(-${(clientPosPct * 0.88).toFixed(2)}%)`;
+  const rounded = Math.round(clientPosPct) + '%';
+  document.getElementById('doorPosBadge').textContent = rounded;
+  document.getElementById('posValue').textContent = rounded;
+  const st = visualState || animState || lastState || '';
+  const fill = document.getElementById('posFill');
+  if (fill) {
+    fill.style.width = clientPosPct.toFixed(1) + '%';
+    fill.className = 'pos-fill' + (st === 'OPENING' || st === 'CLOSING' ? ' moving' : (st === 'OPEN' ? ' open' : (st === 'STOPPED' ? ' stopped' : '')));
+  }
+  const b = document.getElementById('doorStateBadge');
+  if (b && animState) {
+    const rev = animIsReversal && animStartTime && (performance.now() - animStartTime < RELAY_REVERSE_DELAY_MS);
+    const label = rev ? 'REVERSING' : animState;
+    b.className = 'state-badge state-' + label;
+    b.textContent = label;
+    applyContextualButtons(label);
+  }
+}
+
+function startClientAnimation(targetState, startPct, targetPct, durationMs, delayMs = 0, isReversal = false) {
+  if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+  animState = targetState;
+  animStartPos = startPct;
+  animTargetPos = targetPct;
+  animDurationMs = Math.max(300, durationMs);
+  animDelayMs = Math.max(0, delayMs);
+  animIsReversal = isReversal;
+  animStartTime = performance.now();
+
+  function step(now) {
+    const elapsed = now - animStartTime;
+    if (elapsed < animDelayMs) {
+      renderPosition(animStartPos, animIsReversal ? 'REVERSING' : animState);
+      if (animState === targetState) rafId = requestAnimationFrame(step);
+      return;
+    }
+    const progress = Math.min(1, (elapsed - animDelayMs) / animDurationMs);
+    renderPosition(animStartPos + (animTargetPos - animStartPos) * progress, animState);
+    if (progress < 1 && animState === targetState) {
+      rafId = requestAnimationFrame(step);
+    } else {
+      const finished = animState;
+      rafId = null; animState = null; animDelayMs = 0; animIsReversal = false;
+      const endState = (finished === 'OPENING' && animTargetPos >= 100) ? 'OPEN' : ((finished === 'CLOSING' && animTargetPos <= 0) ? 'CLOSED' : finished);
+      renderPosition(animTargetPos, endState);
+      const b = document.getElementById('doorStateBadge');
+      if (b) {
+        b.className = 'state-badge state-' + endState;
+        b.textContent = endState;
+      }
+      applyContextualButtons(endState);
+    }
+  }
+  renderPosition(animStartPos, animIsReversal ? 'REVERSING' : targetState);
+  rafId = requestAnimationFrame(step);
+}
+
+function stopClientAnimation(finalPct, visualState) {
+  if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+  animState = null; animDelayMs = 0; animIsReversal = false;
+  if (finalPct !== null && finalPct !== undefined) renderPosition(finalPct, visualState);
+}
+
+function handleDirectReaction(path) {
+  if (path === '/on') {
+    if (animState !== 'OPENING' && clientPosPct < 100) {
+      const rev = (animState === 'CLOSING');
+      lastCommandedDir = 'OPENING';
+      startClientAnimation('OPENING', clientPosPct, 100, Math.round((openDurationMs * (100 - clientPosPct)) / 100), rev ? (RELAY_REVERSE_DELAY_MS + MOTOR_REACTION_DELAY_MS) : MOTOR_REACTION_DELAY_MS, rev);
+    }
+  } else if (path === '/off') {
+    if (animState !== 'CLOSING' && clientPosPct > 0) {
+      const rev = (animState === 'OPENING');
+      lastCommandedDir = 'CLOSING';
+      startClientAnimation('CLOSING', clientPosPct, 0, Math.round((closeDurationMs * clientPosPct) / 100), rev ? (RELAY_REVERSE_DELAY_MS + MOTOR_REACTION_DELAY_MS) : MOTOR_REACTION_DELAY_MS, rev);
+    }
+  } else if (path === '/toggle') {
+    if (animState === 'OPENING' || animState === 'CLOSING') {
+      lastCommandedDir = animState;
+      stopClientAnimation(clientPosPct, 'STOPPED');
+      const b = document.getElementById('doorStateBadge');
+      b.className = 'state-badge state-STOPPED';
+      b.textContent = 'STOPPED';
+      applyContextualButtons('STOPPED');
+    } else if (clientPosPct <= 0 || lastState === 'CLOSED' || (clientPosPct < 100 && lastState !== 'OPEN' && lastCommandedDir !== 'OPENING')) {
+      lastCommandedDir = 'OPENING';
+      startClientAnimation('OPENING', clientPosPct, 100, Math.round((openDurationMs * (100 - clientPosPct)) / 100), MOTOR_REACTION_DELAY_MS, false);
+    } else {
+      lastCommandedDir = 'CLOSING';
+      startClientAnimation('CLOSING', clientPosPct, 0, Math.round((closeDurationMs * clientPosPct) / 100), MOTOR_REACTION_DELAY_MS, false);
+    }
+  }
+}
+
+function setConnOnline(online) {
+  ['connPill', 'connPillDesk'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.classList.toggle('online', online);
+      el.classList.toggle('offline', !online);
+    }
+  });
+  ['connText', 'connTextDesk'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = online ? 'Online' : 'Offline';
+  });
+  const hPill = document.getElementById('headerWifiPill');
+  if (hPill) {
+    hPill.classList.toggle('stale', !online);
+    hPill.title = online ? 'Wi-Fi signal strength' : 'Last known Wi-Fi signal (controller offline)';
+  }
+}
+
+let lastStateSaveMs = 0;
+function updateUI(data, fromCache = false) {
+  if (!data || typeof data.state !== 'string' || !data.state) return;
+  if (!fromCache) {
+    clearTimeout(sseBootTimer);
+    const nowMs = Date.now();
+    if (nowMs - lastStateSaveMs > 2000 || data.state.toUpperCase() !== lastState) {
+      lastStateSaveMs = nowMs;
+      try { localStorage.setItem('garage_last_state', JSON.stringify(data)); } catch (_) {}
+    }
+  }
+  if (data.version) {
+    const vb = document.getElementById('appVersionBadge');
+    if (vb) vb.textContent = data.version;
+    const vm = document.getElementById('appVersionMobile');
+    if (vm) vm.textContent = data.version;
+  }
+  const state = data.state.toUpperCase();
+  lastState = state;
+  document.getElementById('lastUpdated').textContent = fromCache ? 'SYNCING...' : ('LIVE ' + formatTime24());
+  if (data.last_commanded_direction) lastCommandedDir = data.last_commanded_direction.toUpperCase();
+  if (typeof data.open_duration_ms === 'number' && data.open_duration_ms >= 5000) openDurationMs = data.open_duration_ms;
+  if (typeof data.close_duration_ms === 'number' && data.close_duration_ms >= 5000) closeDurationMs = data.close_duration_ms;
+
+  const serverPos = (data.position_pct !== undefined) ? data.position_pct : clientPosPct;
+  if (fromCache) {
+    stopClientAnimation(serverPos, state);
+  } else {
+    if (data.sensor_fault || data.mid_track_stall || data.failed_to_move || (data.obstacle_warning && state !== 'OPENING' && state !== 'CLOSING')) {
+      stopClientAnimation(serverPos, state);
+    }
+    if (isFirstLoad) {
+      if (state === 'OPEN') stopClientAnimation(100, 'OPEN');
+      else if (state === 'CLOSED') stopClientAnimation(0, 'CLOSED');
+      else if (state === 'OPENING') startClientAnimation('OPENING', serverPos < 100 ? serverPos : 0, 100, Math.round(((100 - (serverPos < 100 ? serverPos : 0)) / 100) * openDurationMs), 0, false);
+      else if (state === 'CLOSING') startClientAnimation('CLOSING', serverPos > 0 ? serverPos : 100, 0, Math.round(((serverPos > 0 ? serverPos : 100) / 100) * closeDurationMs), 0, false);
+      else stopClientAnimation(serverPos, state);
+      isFirstLoad = false;
+    } else {
+      const inDelay = (animState !== null && animDelayMs > 0 && (performance.now() - animStartTime < animDelayMs));
+      if (state === 'OPEN' && Math.abs(clientPosPct - 100) > 5) startClientAnimation('OPENING', clientPosPct, 100, 400, 0, false);
+      else if (state === 'OPEN' && animState !== 'OPENING') stopClientAnimation(100, 'OPEN');
+      else if (state === 'CLOSED' && Math.abs(clientPosPct - 0) > 5) startClientAnimation('CLOSING', clientPosPct, 0, 400, 0, false);
+      else if (state === 'CLOSED' && animState !== 'CLOSING') stopClientAnimation(0, 'CLOSED');
+      else if (state === 'STOPPED' && !inDelay) {
+        if (Math.abs(clientPosPct - serverPos) > 5) startClientAnimation('STOPPED', clientPosPct, serverPos, 500, 0, false);
+        else if (animState !== null) stopClientAnimation(clientPosPct, 'STOPPED');
+      } else if (state === 'OPENING' && !inDelay && (animState !== 'OPENING' || Math.abs(clientPosPct - serverPos) > 5)) {
+        startClientAnimation('OPENING', clientPosPct, 100, Math.max(800, Math.round(((100 - serverPos) / 100) * openDurationMs)), 0, false);
+      } else if (state === 'CLOSING' && !inDelay && (animState !== 'CLOSING' || Math.abs(clientPosPct - serverPos) > 5)) {
+        startClientAnimation('CLOSING', clientPosPct, 0, Math.max(800, Math.round((serverPos / 100) * closeDurationMs)), 0, false);
+      }
+    }
+  }
+
+  const b = document.getElementById('doorStateBadge');
+  if (b && animState === null) {
+    b.className = 'state-badge state-' + state;
+    b.textContent = state;
+    applyContextualButtons(state);
+  }
+
+  const dir = data.last_commanded_direction || 'None';
+  document.getElementById('doorSubtext').textContent = dir;
+  document.getElementById('lastDirection').textContent = dir;
+  const up = formatUptime(data.uptime_seconds || 0);
+  document.getElementById('heroUptime').textContent = up;
+  document.getElementById('uptimeVal').textContent = up;
+
+  const sClosed = document.getElementById('sensorClosed');
+  sClosed.className = 'metric-val ' + (data.close_sensor ? 'text-ok' : 'text-muted');
+  sClosed.textContent = data.close_sensor ? 'ACTIVE (CLOSED)' : 'INACTIVE';
+  const sOpen = document.getElementById('sensorOpen');
+  sOpen.className = 'metric-val ' + (data.open_sensor ? 'text-warn' : 'text-muted');
+  sOpen.textContent = data.open_sensor ? 'ACTIVE (OPEN)' : 'INACTIVE';
+
+  function setFlag(pillId, valId, active, alertText) {
+    const p = document.getElementById(pillId);
+    const v = document.getElementById(valId);
+    if (p) p.className = 'safety-pill' + (active ? ' alert' : '');
+    if (v) v.textContent = active ? alertText : 'CLEAR';
+  }
+  setFlag('pillObstacle', 'flagObstacle', data.obstacle_warning, 'ALERT');
+  setFlag('pillSensorFault', 'flagSensorFault', data.sensor_fault, 'FAULT');
+  setFlag('pillStall', 'flagStall', data.mid_track_stall, 'STALLED');
+  setFlag('pillFailed', 'flagFailedToMove', data.failed_to_move, 'STUCK');
+
+  const alerts = [];
+  if (data.sensor_fault) alerts.push('Dual-sensor fault');
+  if (data.mid_track_stall) alerts.push('Mid-track stall');
+  if (data.failed_to_move) alerts.push('Failed to move');
+  if (data.obstacle_warning) alerts.push('Obstacle warning');
+  const sum = document.getElementById('safetySummary');
+  if (sum) {
+    if (alerts.length === 0) {
+      sum.className = 'safety-summary clear';
+      sum.textContent = 'Safety & Sensors Clear';
+    } else {
+      sum.className = 'safety-summary ' + ((data.sensor_fault || data.mid_track_stall || data.failed_to_move) ? 'err' : 'warn');
+      sum.textContent = alerts.join(' · ');
+    }
+  }
+
+  const faultMask = (data.obstacle_warning ? 1 : 0) | (data.sensor_fault ? 2 : 0) | (data.sensor_timeout_error ? 4 : 0) | (data.failed_to_move ? 8 : 0) | (data.mid_track_stall ? 16 : 0);
+  if (lastFaultMask !== -1 && faultMask !== lastFaultMask) {
+    clearTimeout(logStatusTimer);
+    logStatusTimer = setTimeout(fetchLogStatus, 300);
+  }
+  lastFaultMask = faultMask;
+
+  document.getElementById('calFlight').textContent = `${(openDurationMs / 1000).toFixed(1)}s / ${(closeDurationMs / 1000).toFixed(1)}s${data.is_calibrated ? ' (Calibrated)' : ' (Default)'}`;
+
+  const rssi = typeof data.wifi_rssi === 'number' ? data.wifi_rssi : 0;
+  const hPill = document.getElementById('headerWifiPill');
+  const hText = document.getElementById('headerWifiText');
+  const rssiEl = document.getElementById('wifiRssiVal');
+  if (rssi === 0) {
+    hText.textContent = 'No Wi-Fi';
+    hPill.className = 'rssi-pill poor';
+    rssiEl.textContent = 'Disconnected';
+    rssiEl.className = 'metric-val text-err';
+  } else {
+    const qual = rssi >= -67 ? 'Good' : (rssi >= -75 ? 'Fair' : (rssi >= -82 ? 'Weak' : 'Poor'));
+    const cls = rssi >= -72 ? 'good' : (rssi >= -80 ? 'fair' : 'poor');
+    hText.textContent = '';
+    hText.appendChild(document.createTextNode(`${rssi} dBm`));
+    const qSpan = document.createElement('span');
+    qSpan.className = 'rssi-qual';
+    qSpan.textContent = ` · ${qual}`;
+    hText.appendChild(qSpan);
+    hPill.className = 'rssi-pill ' + cls;
+    rssiEl.textContent = `${rssi} dBm (${qual})`;
+    rssiEl.className = 'metric-val ' + (cls === 'good' ? 'text-ok' : (cls === 'fair' ? 'text-warn' : 'text-err'));
+  }
+
+  const linkSec = Number(data.wifi_connected_seconds) || 0;
+  const ch = Number(data.wifi_channel) || 0;
+  const slot = data.wifi_net_slot === 'backup' ? 'Backup' : 'Primary';
+  const linkEl = document.getElementById('wifiLinkVal');
+  linkEl.textContent = `${formatUptime(linkSec)} (Ch ${ch || '?'} / ${slot})`;
+  linkEl.className = 'metric-val ' + (linkSec > 0 ? 'text-ok' : 'text-muted');
+
+  const drops = Number(data.wifi_disconnects) || 0;
+  const apFb = Number(data.wifi_ap_fallbacks) || 0;
+  const dropsEl = document.getElementById('wifiDropsVal');
+  dropsEl.textContent = `${drops} drops / ${apFb} AP`;
+  dropsEl.className = 'metric-val ' + (drops > 0 ? 'text-warn' : 'text-muted');
+
+  const rsnCode = Number(data.wifi_last_reason_code) || 0;
+  const rsnEl = document.getElementById('wifiReasonVal');
+  rsnEl.textContent = rsnCode > 0 ? `${rsnCode} ${data.wifi_last_reason || ''}` : 'NONE';
+  rsnEl.className = 'metric-val ' + (rsnCode > 0 ? 'text-err' : 'text-muted');
+
+  document.getElementById('wifiLastRssiVal').textContent = (Number(data.wifi_last_rssi) || 0) !== 0 ? `${data.wifi_last_rssi} dBm` : '--';
+  document.getElementById('wifiLastSessionVal').textContent = (Number(data.wifi_last_session_seconds) || 0) > 0 ? formatUptime(data.wifi_last_session_seconds) : '--';
+  document.getElementById('wifiLastOutageVal').textContent = (Number(data.wifi_last_downtime_seconds) || 0) > 0 ? formatUptime(data.wifi_last_downtime_seconds) : '--';
+  document.getElementById('wifiBssidVal').textContent = data.wifi_bssid || '--';
+  document.getElementById('wifiIpModeVal').textContent = data.wifi_ip_mode || '--';
+  document.getElementById('freeHeapVal').textContent = data.free_heap ? formatBytes(data.free_heap) : '--';
+  if (fromCache) {
+    hPill.classList.add('stale');
+  } else {
+    setConnOnline(true);
+  }
+}
+
+function startLockout() {
+  const bar = document.getElementById('lockoutProgress');
+  bar.style.transition = 'none';
+  bar.style.width = '100%';
+  setTimeout(() => { bar.style.transition = 'width 0.5s linear'; bar.style.width = '0%'; }, 20);
+}
+
+async function fetchState() {
+  if (isFilePreview) return;
+  clearTimeout(pollTimeout);
+  const controller = new AbortController();
+  const tid = setTimeout(() => controller.abort(), 3000);
+  try {
+    const res = await fetch('/state', { signal: controller.signal });
+    clearTimeout(tid);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    updateUI(await res.json());
+    if (document.visibilityState === 'visible') {
+      const sseOk = (eventSource && eventSource.readyState === EventSource.OPEN);
+      pollTimeout = setTimeout(fetchState, sseOk ? 30000 : 3500);
+    }
+  } catch (_) {
+    clearTimeout(tid);
+    setConnOnline(false);
+    document.getElementById('lastUpdated').textContent = 'RETRYING...';
+    if (document.visibilityState === 'visible') pollTimeout = setTimeout(fetchState, 5000);
+  }
+}
+
+function apiAuthHeaders() {
+  try {
+    const tok = localStorage.getItem('garage_api_token');
+    return tok ? { 'X-Garage-Token': tok } : {};
+  } catch (_) { return {}; }
+}
+function promptApiToken() {
+  const tok = window.prompt('Enter Garage Door API Token:');
+  if (!tok) return false;
+  try { localStorage.setItem('garage_api_token', tok.trim()); } catch (_) {}
+  return tok.trim().length > 0;
+}
+
+async function sendCmd(path, label, isRetry = false) {
+  const isRead = (path === '/state' || path === '/logs/status' || path === '/logs/trace' || path === '/logs/report');
+  if (!isRead) startLockout();
+  const method = isRead ? 'GET' : 'POST';
+  const fetchPath = (path === '/logs/report') ? '/logs/report?inline=1' : path;
+  if (isFilePreview) {
+    log(`${method} ${path} -> [preview]`, 'info');
+    if (path === '/on' || path === '/off' || path === '/toggle') handleDirectReaction(path);
+    return;
+  }
+  try {
+    log(`${method} ${path}...`, 'info');
+    const controller = new AbortController();
+    const reqTimeout = (path === '/logs/report' || path === '/logs/trace') ? 8000 : 4000;
+    const tid = setTimeout(() => controller.abort(), reqTimeout);
+    const res = await fetch(fetchPath, { method, headers: isRead ? {} : apiAuthHeaders(), signal: controller.signal });
+    clearTimeout(tid);
+    if (res.status === 401 && !isRead && !isRetry && promptApiToken()) return sendCmd(path, label, true);
+    const text = await res.text();
+    let json = null;
+    try { json = JSON.parse(text); } catch (_) {}
+    const msg = json ? (json.message || JSON.stringify(json)) : text;
+    if (path === '/logs/report' && res.ok) {
+      log(`${method} ${path} -> [200]\n${msg}`, 'ok');
+    } else {
+      log(`${method} ${path} -> [${res.status}] ${msg.length > 180 ? msg.slice(0, 180) + '...' : msg}`, res.ok ? 'ok' : 'err');
+    }
+    if (!isRead) showToast(msg);
+    if (res.status === 429 || (json && json.status === 'ignored')) fetchState();
+    else if (!res.ok || (json && json.status === 'error')) { stopClientAnimation(clientPosPct, lastState); fetchState(); }
+    else if (!isRead) { handleDirectReaction(path); setTimeout(fetchState, 150); }
+  } catch (e) {
+    stopClientAnimation(clientPosPct, lastState);
+    fetchState();
+    log(`${method} ${path} FAILED: ${e.message}`, 'err');
+    if (!isRead) showToast('Request failed: ' + e.message);
+  }
+}
+
+async function confirmResetCal() {
+  if (await askConfirm('Reset Calibration', 'Reset learned open/close flight times to 17.0s and clear the daily calibration quota?', 'Reset')) {
+    sendCmd('/calibrate/reset', 'POST');
+  }
+}
+
+async function rebootEsp(isRetry = false) {
+  if (!isRetry && !await askConfirm('Reboot Controller', 'Reboot the ESP32 garage door controller now? Controls will pause for ~5 seconds.', 'Reboot')) return;
+  try {
+    const res = await fetch('/reboot', { method: 'POST', headers: apiAuthHeaders() });
+    if (res.status === 401 && !isRetry && promptApiToken()) return rebootEsp(true);
+    let json = null;
+    try { json = await res.json(); } catch (_) {}
+    if (!res.ok) {
+      const errMsg = (json && json.message) ? json.message : ('Reboot rejected: HTTP ' + res.status);
+      showToast(errMsg); log(`POST /reboot -> [${res.status}] ${errMsg}`, 'err'); return;
+    }
+    showToast('Rebooting ESP32... Wait ~5s.');
+    log('POST /reboot -> Controller restarting...', 'ok');
+  } catch (e) {
+    showToast('Reboot failed: ' + e.message); log('POST /reboot FAILED: ' + e.message, 'err');
+  }
+}
+
+async function fetchLogStatus() {
+  if (isFilePreview) return;
+  try {
+    const res = await fetch('/logs/status');
+    if (!res.ok) return;
+    const info = await res.json();
+    const errs = info.error_count || 0;
+    const warns = info.warning_count || 0;
+    const cEl = document.getElementById('logCountsVal');
+    cEl.textContent = `${errs} / ${warns}`;
+    cEl.className = 'metric-val ' + (errs > 0 ? 'text-err' : (warns > 0 ? 'text-warn' : 'text-muted'));
+    document.getElementById('logEventsSizeVal').textContent = formatBytes(info.events_bytes);
+    document.getElementById('logSensorsSizeVal').textContent = formatBytes(info.sensors_bytes);
+    document.getElementById('logResetCountdownVal').textContent = formatResetCountdown(info.seconds_until_reset);
+    const used = Number(info.fs_used_bytes) || 0;
+    const total = Number(info.fs_total_bytes) || 0;
+    const pct = total > 0 ? Math.min(100, (used / total) * 100) : 0;
+    document.getElementById('logFsStatusVal').textContent = info.fs_ready ? `${formatBytes(used)} / ${formatBytes(total)} (${pct.toFixed(1)}%)` : 'Unavailable';
+    document.getElementById('logStorageBar').style.width = pct.toFixed(1) + '%';
+    document.getElementById('logBootCountVal').textContent = `#${info.boot_count || 1}`;
+    document.getElementById('logResetReasonVal').textContent = info.reset_reason || '--';
+    document.getElementById('logMinHeapVal').textContent = info.min_free_heap ? formatBytes(info.min_free_heap) : '--';
+    document.getElementById('logInvariantVal').textContent = String(info.invariant_faults || 0);
+    document.getElementById('logBounceVal').textContent = `${info.open_pin_bounces || 0}/${info.closed_pin_bounces || 0}`;
+    document.getElementById('logDedupDropVal').textContent = `${info.dedup_suppressed || 0}/${info.dropped_count || 0}`;
+    lastLogStatusInfo = info;
+  } catch (_) {}
+}
+
+let lastLogStatusInfo = null;
+let viewerActiveTab = 'report';
+let viewerLevelFilter = 'ALL';
+let viewerRawText = '';
+let viewerAbortCtrl = null;
+const VIEWER_META = {
+  report: { url: '/logs/report?inline=1', dl: '/logs/report', file: 'garage-diagnostic-report.txt', label: 'Diagnostic Report' },
+  events: { url: '/logs/events', dl: '/logs/events', file: 'garage-error-warning-logs.jsonl', label: 'Event Log' },
+  trace: { url: '/logs/trace', dl: '/logs/trace', file: 'garage-live-trace.json', label: 'Live RAM Trace' },
+  sensors: { url: '/logs/sensors', dl: '/logs/sensors', file: 'garage-raw-sensor-logs.jsonl', label: 'Raw Sensor Captures' }
+};
+
+function openLogViewer(tab = 'report') {
+  const dlg = document.getElementById('logViewerModal');
+  if (!dlg) return;
+  if (!dlg.open) {
+    if (typeof dlg.showModal === 'function') dlg.showModal();
+    else dlg.setAttribute('open', '');
+    dlg.focus();
+  }
+  loadLogTab(tab);
+}
+function closeLogViewer() {
+  if (viewerAbortCtrl) { viewerAbortCtrl.abort(); viewerAbortCtrl = null; }
+  const dlg = document.getElementById('logViewerModal');
+  if (dlg && dlg.open) {
+    if (typeof dlg.close === 'function') dlg.close();
+    else dlg.removeAttribute('open');
+  }
+}
+function setViewerLevel(lvl) {
+  viewerLevelFilter = lvl;
+  document.querySelectorAll('.lvl-chip').forEach((el) => {
+    el.classList.toggle('active', el.getAttribute('data-lvl') === lvl);
+  });
+  renderViewerContent();
+}
+function copyViewerRaw() {
+  if (!viewerRawText) { showToast('Nothing to copy'); return; }
+  copyText(viewerRawText);
+}
+function makeEl(tag, cls, text) {
+  const el = document.createElement(tag);
+  if (cls) el.className = cls;
+  if (text !== undefined && text !== null) el.textContent = String(text);
+  return el;
+}
+function setViewerStatus(msg, showRetry) {
+  const body = document.getElementById('logViewerBody');
+  body.innerHTML = '';
+  const box = makeEl('div', 'viewer-status', msg);
+  if (showRetry) {
+    const btn = makeEl('button', 'btn btn-sm', 'Retry');
+    btn.type = 'button';
+    btn.onclick = () => loadLogTab(viewerActiveTab);
+    box.appendChild(btn);
+  }
+  body.appendChild(box);
+}
+function updateViewerMetaBar(pairs) {
+  const bar = document.getElementById('logViewerMeta');
+  bar.innerHTML = '';
+  if (!pairs || pairs.length === 0) {
+    bar.style.display = 'none';
+    return;
+  }
+  pairs.forEach(([k, v]) => {
+    const sp = makeEl('span', '', k);
+    sp.appendChild(makeEl('strong', '', v));
+    bar.appendChild(sp);
+  });
+  bar.style.display = 'flex';
+}
+async function loadLogTab(tab) {
+  viewerActiveTab = VIEWER_META[tab] ? tab : 'report';
+  const cfg = VIEWER_META[viewerActiveTab];
+  document.getElementById('logViewerTitle').textContent = cfg.label;
+  document.getElementById('logViewerCount').textContent = '';
+  const dl = document.getElementById('logViewerDownload');
+  dl.href = cfg.dl;
+  dl.setAttribute('download', cfg.file);
+  document.querySelectorAll('.viewer-tab').forEach((el) => {
+    el.setAttribute('aria-selected', el.getAttribute('data-vtab') === viewerActiveTab ? 'true' : 'false');
+  });
+  document.getElementById('viewerLvlChips').classList.toggle('show', viewerActiveTab === 'events');
+  if (viewerAbortCtrl) { viewerAbortCtrl.abort(); viewerAbortCtrl = null; }
+  viewerRawText = '';
+  updateViewerMetaBar(lastLogStatusInfo ? [
+    ['Boot', '#' + (lastLogStatusInfo.boot_count || 1)],
+    ['C0/C1 Gap', (lastLogStatusInfo.core0_max_gap_ms || 0) + '/' + (lastLogStatusInfo.core1_max_gap_ms || 0) + 'ms'],
+    ['Stack Min', lastLogStatusInfo.safety_stack_min ? formatBytes(lastLogStatusInfo.safety_stack_min) : '--'],
+    ['Stages', (lastLogStatusInfo.core0_stage || '--') + '/' + (lastLogStatusInfo.core1_stage || '--')]
+  ] : []);
+  if (isFilePreview) {
+    setViewerStatus('Live log fetching is disabled in file:// preview mode. Open from the ESP32 IP to inspect logs.', false);
+    return;
+  }
+  setViewerStatus('Loading ' + cfg.label.toLowerCase() + '...', false);
+  const ctrl = new AbortController();
+  viewerAbortCtrl = ctrl;
+  const tid = setTimeout(() => ctrl.abort(), 12000);
+  try {
+    const res = await fetch(cfg.url, { signal: ctrl.signal });
+    clearTimeout(tid);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    viewerRawText = await res.text();
+    if (viewerAbortCtrl === ctrl) {
+      viewerAbortCtrl = null;
+      renderViewerContent();
+    }
+  } catch (e) {
+    clearTimeout(tid);
+    if (viewerAbortCtrl === ctrl) {
+      viewerAbortCtrl = null;
+      if (e.name === 'AbortError') setViewerStatus('Request timed out (weak Wi-Fi?).', true);
+      else setViewerStatus('Failed to load logs: ' + e.message, true);
+    }
+  }
+}
+function formatEpochShort(ep) {
+  const n = Number(ep) || 0;
+  if (n < 1700000000) return '';
+  const d = new Date(n * 1000);
+  return `${d.toLocaleDateString()} ${formatTime24(d)}`;
+}
+function renderViewerContent() {
+  const body = document.getElementById('logViewerBody');
+  const countEl = document.getElementById('logViewerCount');
+  const q = (document.getElementById('logViewerFilter').value || '').trim().toLowerCase();
+  if (!viewerRawText && !isFilePreview) return;
+  body.innerHTML = '';
+
+  if (viewerActiveTab === 'report') {
+    const lines = viewerRawText.replace(/\r/g, '').split('\n');
+    const filtered = q ? lines.filter((l) => l.toLowerCase().includes(q)) : lines;
+    countEl.textContent = filtered.length + (filtered.length === 1 ? ' line' : ' lines');
+    if (filtered.length === 0) { setViewerStatus('No lines match "' + q + '".', false); return; }
+    const pre = makeEl('div', 'rpt-pre');
+    filtered.forEach((line) => {
+      let cls = 'rpt-dim';
+      if (line.startsWith('===')) cls = 'rpt-head';
+      else if (line.startsWith('---')) cls = 'rpt-sec';
+      else if (line.startsWith('[ERR]') || line.includes('[ERROR]') || line.startsWith('ERROR ')) cls = 'rpt-err';
+      else if (line.startsWith('[WARN]') || line.includes('[WARN]') || line.startsWith('WARN ')) cls = 'rpt-warn';
+      else if (line.startsWith('[INFO]')) cls = 'rpt-info';
+      else if (line.startsWith('OK:')) cls = 'rpt-ok';
+      pre.appendChild(makeEl('div', cls, line === '' ? ' ' : line));
+    });
+    body.appendChild(pre);
+    return;
+  }
+
+  if (viewerActiveTab === 'events') {
+    const rawLines = viewerRawText.split('\n').map((l) => l.trim()).filter(Boolean).reverse();
+    const parsed = rawLines.map((l) => { try { return { ok: true, d: JSON.parse(l), raw: l }; } catch (_) { return { ok: false, raw: l }; } });
+    const filtered = parsed.filter((item) => {
+      if (item.ok && viewerLevelFilter !== 'ALL' && item.d.level !== viewerLevelFilter) return false;
+      if (q && !item.raw.toLowerCase().includes(q)) return false;
+      return true;
+    });
+    countEl.textContent = filtered.length + (parsed.length !== filtered.length ? ' / ' + parsed.length : '') + (parsed.length === 1 ? ' event' : ' events');
+    if (parsed.length === 0) { setViewerStatus('No error or warning events stored.', false); return; }
+    if (filtered.length === 0) { setViewerStatus('No events match the current filter.', false); return; }
+    filtered.forEach((item) => {
+      const card = makeEl('div', 'ev-card');
+      if (!item.ok) { card.appendChild(makeEl('div', 'ev-msg', item.raw)); body.appendChild(card); return; }
+      const d = item.d;
+      const top = makeEl('div', 'ev-top');
+      const isErr = d.level === 'ERROR';
+      top.appendChild(makeEl('span', 'ev-lvl ' + (isErr ? 'err' : 'warn'), d.level || 'LOG'));
+      top.appendChild(makeEl('span', 'ev-id', '#' + (d.id || '?')));
+      top.appendChild(makeEl('span', 'ev-code', d.code || 'EVENT'));
+      const tags = makeEl('span', 'ev-tags');
+      const ep = formatEpochShort(d.epoch_s);
+      tags.appendChild(makeEl('span', '', 'Boot #' + (d.boot || '?') + ' · @' + formatUptime(Number(d.uptime_s) || 0)));
+      if (ep) tags.appendChild(makeEl('span', '', ep));
+      tags.appendChild(makeEl('span', '', (d.state || '?') + ' ' + (d.pos_pct ?? '?') + '%'));
+      if (Number(d.pre_samples) > 0) tags.appendChild(makeEl('span', '', d.pre_samples + ' samples'));
+      if (Number(d.suppressed) > 0) tags.appendChild(makeEl('span', '', '+' + d.suppressed + ' dedup'));
+      top.appendChild(tags);
+      card.appendChild(top);
+      card.appendChild(makeEl('div', 'ev-msg', d.msg || ''));
+      body.appendChild(card);
+    });
+    return;
+  }
+
+  if (viewerActiveTab === 'trace') {
+    let data = null;
+    try { data = JSON.parse(viewerRawText); } catch (_) {
+      setViewerStatus('Could not parse trace JSON.', true);
+      return;
+    }
+    const pairs = [
+      ['Boot', '#' + (data.boot || '?')],
+      ['Uptime', formatUptime(Number(data.uptime_s) || 0)],
+      ['Reset', data.reset_reason || '--'],
+      ['Free/Min', formatBytes(data.free_heap) + '/' + formatBytes(data.min_free_heap)],
+      ['Inv', String(data.invariant_faults || 0)],
+      ['Dedup', String(data.dedup_suppressed || 0)]
+    ];
+    if (lastLogStatusInfo) {
+      pairs.push(['C0/C1 Gap', (lastLogStatusInfo.core0_max_gap_ms || 0) + '/' + (lastLogStatusInfo.core1_max_gap_ms || 0) + 'ms']);
+      if (lastLogStatusInfo.safety_stack_min) pairs.push(['Stack Min', formatBytes(lastLogStatusInfo.safety_stack_min)]);
+    }
+    updateViewerMetaBar(pairs);
+    const entries = Array.isArray(data.entries) ? data.entries.slice().reverse() : [];
+    const filtered = q ? entries.filter((e) => JSON.stringify(e).toLowerCase().includes(q)) : entries;
+    countEl.textContent = filtered.length + (filtered.length === 1 ? ' entry' : ' entries');
+    if (entries.length === 0) { setViewerStatus('RAM trace buffer is empty.', false); return; }
+    if (filtered.length === 0) { setViewerStatus('No trace entries match "' + q + '".', false); return; }
+    const wrap = makeEl('div', 'tr-table-wrap');
+    const tbl = makeEl('table', 'tr-table');
+    const thead = makeEl('thead');
+    const hr = makeEl('tr');
+    ['Age', 'Kind', 'Tag', 'A', 'B'].forEach((h) => hr.appendChild(makeEl('th', '', h)));
+    thead.appendChild(hr);
+    tbl.appendChild(thead);
+    const tb = makeEl('tbody');
+    filtered.forEach((e) => {
+      const tr = makeEl('tr');
+      const dt = Number(e[0]) || 0;
+      const ageTxt = Math.abs(dt) >= 1000 ? (dt / 1000).toFixed(2) + 's' : dt + 'ms';
+      tr.appendChild(makeEl('td', '', ageTxt));
+      const tdK = makeEl('td');
+      const k = String(e[1] || 'UNK');
+      tdK.appendChild(makeEl('span', 'tr-kind ' + k, k));
+      tr.appendChild(tdK);
+      tr.appendChild(makeEl('td', '', e[2] || ''));
+      tr.appendChild(makeEl('td', '', e[3]));
+      tr.appendChild(makeEl('td', '', e[4]));
+      tb.appendChild(tr);
+    });
+    tbl.appendChild(tb);
+    wrap.appendChild(tbl);
+    body.appendChild(wrap);
+    return;
+  }
+
+  if (viewerActiveTab === 'sensors') {
+    const rawLines = viewerRawText.split('\n').map((l) => l.trim()).filter(Boolean).reverse();
+    const parsed = rawLines.map((l) => { try { return { ok: true, d: JSON.parse(l), raw: l }; } catch (_) { return { ok: false, raw: l }; } });
+    const filtered = q ? parsed.filter((item) => item.raw.toLowerCase().includes(q)) : parsed;
+    countEl.textContent = filtered.length + (filtered.length === 1 ? ' capture' : ' captures');
+    if (parsed.length === 0) { setViewerStatus('No pre-fault raw sensor captures stored.', false); return; }
+    if (filtered.length === 0) { setViewerStatus('No captures match "' + q + '".', false); return; }
+    filtered.forEach((item) => {
+      if (!item.ok) {
+        const c = makeEl('div', 'ev-card');
+        c.appendChild(makeEl('div', 'ev-msg', item.raw));
+        body.appendChild(c);
+        return;
+      }
+      const d = item.d;
+      const det = makeEl('details', 'sn-card');
+      const sum = makeEl('summary');
+      sum.appendChild(makeEl('span', 'ev-id', '#' + (d.event_id || '?')));
+      sum.appendChild(makeEl('span', 'ev-code', d.code || 'CAPTURE'));
+      sum.appendChild(makeEl('span', 'mono', 'Boot #' + (d.boot || '?') + ' · @' + formatUptime(Number(d.uptime_s) || 0)));
+      sum.appendChild(makeEl('span', 'mono', (d.state || '?') + ' ' + (d.pos_pct ?? '?') + '%'));
+      sum.appendChild(makeEl('span', 'ev-tags', 'raw O:' + d.raw_open_pin + ' C:' + d.raw_closed_pin + ' R:' + d.raw_relay_pin + ' · ' + (d.pre_sample_count || 0) + ' samples'));
+      det.appendChild(sum);
+      const inner = makeEl('div', 'sn-detail');
+      const kv = makeEl('div', 'sn-kv');
+      [['Prev', d.prev_state], ['Dir', d.last_dir], ['Pend', d.pending_state + '(' + d.pending_pulses + ')'], ['Deb O/C', (d.debounced_open ? 1 : 0) + '/' + (d.debounced_closed ? 1 : 0)], ['Lock', d.lock_ok ? 'yes' : 'NO'], ['FaultMask', '0x' + Number(d.fault_mask || 0).toString(16).toUpperCase().padStart(2, '0')], ['RSSI', (d.wifi_rssi || 0) + ' dBm'], ['Heap/Min', formatBytes(d.free_heap) + '/' + formatBytes(d.min_heap)], ['Cal O/C', (d.open_ms || 0) + '/' + (d.close_ms || 0) + 'ms']].forEach(([k, v]) => {
+        const sp = makeEl('span', '', k);
+        sp.appendChild(makeEl('strong', '', v));
+        kv.appendChild(sp);
+      });
+      inner.appendChild(kv);
+      const samples = Array.isArray(d.pre_samples) ? d.pre_samples : [];
+      if (samples.length > 0) {
+        const schema = Array.isArray(d.pre_schema) ? d.pre_schema : ['dt_ms','raw_o','raw_c','raw_r','deb_o','deb_c','last_o','last_c','rly','st','prev','pend','pcnt','pos','flts','rsn','rssi'];
+        const wrap = makeEl('div', 'tr-table-wrap');
+        const tbl = makeEl('table', 'tr-table');
+        const th = makeEl('thead');
+        const hr = makeEl('tr');
+        schema.forEach((h) => hr.appendChild(makeEl('th', '', h)));
+        th.appendChild(hr);
+        tbl.appendChild(th);
+        const tb = makeEl('tbody');
+        samples.forEach((row) => {
+          const tr = makeEl('tr');
+          (Array.isArray(row) ? row : []).forEach((val, idx) => tr.appendChild(makeEl('td', '', idx === 0 ? val + 'ms' : val)));
+          tb.appendChild(tr);
+        });
+        tbl.appendChild(tb);
+        wrap.appendChild(tbl);
+        inner.appendChild(wrap);
+      }
+      if (Array.isArray(d.trace) && d.trace.length > 0) {
+        inner.appendChild(makeEl('div', 'rpt-sec', 'Embedded Trace (' + d.trace.length + ')'));
+        const pre = makeEl('div', 'rpt-pre rpt-dim', d.trace.map((t) => `${t[0]}ms ${t[1]} ${t[2]} a=${t[3]} b=${t[4]}`).join('\n'));
+        inner.appendChild(pre);
+      }
+      det.appendChild(inner);
+      body.appendChild(det);
+    });
+  }
+}
+const lvDlg = document.getElementById('logViewerModal');
+if (lvDlg) {
+  lvDlg.addEventListener('click', (e) => { if (e.target === lvDlg) closeLogViewer(); });
+  lvDlg.addEventListener('cancel', () => { if (viewerAbortCtrl) { viewerAbortCtrl.abort(); viewerAbortCtrl = null; } });
+}
+
+async function syncLoggerClock() {
+  if (isFilePreview) return;
+  try {
+    const last = Number(localStorage.getItem('garage_last_sync') || 0);
+    if (Date.now() - last < 21600000) return;
+    const ep = Math.floor(Date.now() / 1000);
+    if (ep >= 1700000000) {
+      const res = await fetch('/logs/sync?epoch=' + encodeURIComponent(String(ep)), { method: 'POST', headers: apiAuthHeaders() });
+      if (res.ok) localStorage.setItem('garage_last_sync', String(Date.now()));
+    }
+  } catch (_) {}
+}
+
+async function resetLogs(isRetry = false) {
+  if (!isRetry && !await askConfirm('Reset Diagnostic Logs', 'Permanently erase all stored error, warning, and raw sensor logs from LittleFS?', 'Erase Logs')) return;
+  try {
+    log('POST /logs/reset...', 'info');
+    const res = await fetch('/logs/reset', { method: 'POST', headers: apiAuthHeaders() });
+    if (res.status === 401 && !isRetry && promptApiToken()) return resetLogs(true);
+    let json = null;
+    try { json = await res.json(); } catch (_) {}
+    const msg = (json && json.message) ? json.message : ('HTTP ' + res.status);
+    log(`POST /logs/reset -> [${res.status}] ${msg}`, res.ok ? 'ok' : 'err');
+    showToast(msg);
+    if (res.ok) fetchLogStatus();
+  } catch (e) {
+    log('POST /logs/reset FAILED: ' + e.message, 'err');
+    showToast('Log reset failed: ' + e.message);
+  }
+}
+
+let eventSource = null;
+let sseBootTimer = null;
+function scheduleStateFallback(ms) {
+  clearTimeout(sseBootTimer);
+  sseBootTimer = setTimeout(fetchState, ms);
+}
+function closeSSE() {
+  clearTimeout(sseBootTimer);
+  if (eventSource) { eventSource.close(); eventSource = null; }
+}
+function initSSE() {
+  if (isFilePreview || !window.EventSource || document.visibilityState !== 'visible') return;
+  if (eventSource && eventSource.readyState !== EventSource.CLOSED) return;
+  closeSSE();
+  try {
+    eventSource = new EventSource('/events');
+    eventSource.addEventListener('state', (e) => { try { updateUI(JSON.parse(e.data)); } catch (_) {} });
+    eventSource.addEventListener('pos', (e) => {
+      try {
+        const d = JSON.parse(e.data);
+        if (typeof d.p !== 'number') return;
+        clearTimeout(sseBootTimer);
+        setConnOnline(true);
+        const st = (typeof d.s === 'string' && d.s) ? d.s.toUpperCase() : (lastState || 'UNKNOWN');
+        lastState = st;
+        document.getElementById('lastUpdated').textContent = 'LIVE ' + formatTime24();
+        const inDelay = (animState !== null && animDelayMs > 0 && (performance.now() - animStartTime < animDelayMs));
+        if (inDelay) return;
+        if (animState === null) {
+          renderPosition(d.p, st);
+          const b = document.getElementById('doorStateBadge');
+          if (b) { b.className = 'state-badge state-' + st; b.textContent = st; }
+        } else if (Math.abs(clientPosPct - d.p) > 8) {
+          if (st === 'OPENING') startClientAnimation('OPENING', d.p, 100, Math.max(800, Math.round(((100 - d.p) / 100) * openDurationMs)), 0, false);
+          else if (st === 'CLOSING') startClientAnimation('CLOSING', d.p, 0, Math.max(800, Math.round((d.p / 100) * closeDurationMs)), 0, false);
+          else stopClientAnimation(d.p, st);
+        }
+      } catch (_) {}
+    });
+    eventSource.onerror = () => { if (document.visibilityState === 'visible') { clearTimeout(pollTimeout); pollTimeout = setTimeout(fetchState, 3500); } };
+    scheduleStateFallback(1800);
+  } catch (_) {
+    fetchState();
+  }
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    initSSE();
+    if (!window.EventSource) fetchState();
+    if (window.matchMedia('(min-width: 960px)').matches) setTimeout(fetchLogStatus, 1200);
+  } else {
+    clearTimeout(pollTimeout);
+    closeSSE();
+  }
+});
+window.addEventListener('pagehide', closeSSE);
+
+const host = window.location.hostname || '192.168.1.33';
+const isMdnsHost = host.toLowerCase() === 'garage-door.local';
+document.getElementById('hostIpDisplay').textContent = host;
+document.getElementById('hostIpMobile').textContent = host;
+if (isMdnsHost) {
+  document.getElementById('hostIpDisplay').style.display = 'none';
+  document.getElementById('hostSep').style.display = 'none';
+  document.getElementById('hostIpMobileWrap').style.display = 'none';
+}
+syncDesktopMode();
+try {
+  const cached = localStorage.getItem('garage_last_state');
+  if (cached) updateUI(JSON.parse(cached), true);
+} catch (_) {}
+initSSE();
+if (!window.EventSource) fetchState();
+setTimeout(() => {
+  syncLoggerClock().then(() => {
+    if (window.matchMedia('(min-width: 960px)').matches) fetchLogStatus();
+  });
+}, 1200);
+</script>
+</body>
+</html>
